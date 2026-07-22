@@ -1,8 +1,8 @@
 # Project History
 
-**Project Goal:** [Describe what you're building and why]
+**Project Goal:** Build **HireQ / rATS** — an enterprise-grade, multi-tenant B2B **AI-powered Applicant Tracking System (ATS)** — end-to-end, while deeply learning every concept, code snippet, and the underlying system design. The reference design (see `rATS_system/rATS_system.pdf` + `RecSys_Architecture.pdf`) targets a microservice architecture (NestJS, Postgres + PgVector, Redis, BullMQ→Kafka, OpenSearch, Prometheus/Grafana/Tempo/Loki) with 9 core AI workflows and a candidate recommender system (hard filter → retriever → ranker → business ranking).
 
-**Target Audience:** [Who is this for?]
+**Target Audience:** Two lenses — (1) *end users of the product:* SMB-to-enterprise HR teams and hiring agencies (B2B); (2) *the builder:* a CS major who is new to coding and wants to understand every part while building it. Learning + system-design mastery is a first-class goal, not just shipping.
 
 ---
 
@@ -46,4 +46,7 @@ After:  [Improved state]
 
 | Date | What I Did | Key Decisions | Next Steps |
 |------|-----------|---------------|------------|
-| YYYY-MM-DD | [Summary] | [Decisions made] | [What's next] |
+| 2026-07-22 | Ran `/start`: reviewed both rATS PDFs + existing React frontend mock. Captured project goal & audience. | (1) Approach: **foundations first** — build local dev env + NestJS backend skeleton + Postgres before features. (2) Backend: **none yet, build fresh**. (3) Builder is **new to coding — explain everything**. Scope the huge design down to thin vertical slices over time. | `/brainstorm` the foundational architecture & local dev setup. |
+| 2026-07-22 | Ran `/brainstorm` for the **Foundations** phase. Wrote PRD `docs/plans/2026-07-22-foundations-design.md`; logged 5 decisions to `.agent/decisions.log`. | (1) **Monorepo, plain folders** (no Nx/Turbo yet). (2) **TypeScript + NestJS** backend. (3) **Postgres via Docker** (docker-compose). (4) First milestone = **NestJS server + `GET /health` only**, no DB. (5) **Scope locked**: no features/DB-schema/AI/other-services this phase. | `/plan` — break the Foundations PRD into small TDD-ready tasks with exact file paths. |
+| 2026-07-22 | Ran `/plan` for Foundations. Wrote `docs/plans/2026-07-22-foundations.md`: 4 blocks, TDD chunks with exact files/tests/commands. Verified local tooling (Node 25, npm 11, Docker 29, git — all present). | Backend-only phase (frontend/Supabase pre-flight steps N/A). Work on a `foundations` branch, commit per chunk. `/health` built test-first. DB defined via `pgvector/pgvector` image but not connected. | `/build` — execute the plan chunk by chunk (RED→GREEN→REFACTOR→COMMIT). |
+| 2026-07-22 | Ran `/build` for Foundations on branch `foundations`. Scaffolded NestJS in `apps/backend`; built `GET /health` test-first (RED 404 → GREEN → refactored into `HealthModule`); added `docker-compose.yml` (pgvector pg16); wrote `docs/DEV_SETUP.md`. 4 atomic commits. All tests green; server + Postgres verified live. | Fixed empty scaffold `.gitignore` (node_modules was about to be committed). Hit real failure modes & handled both: supertest needs default import (`import request from 'supertest'`); native Postgres already on **5432** → moved Docker Postgres to **5544** via `POSTGRES_PORT`. pgvector 0.8.5 confirmed available. `start:prod` needs a build (documented). | `/audit` — verify Foundations against the PRD success criteria, then `/closeout`. |

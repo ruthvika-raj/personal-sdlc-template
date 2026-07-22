@@ -4,6 +4,20 @@
 
 ---
 
+## Project Context
+
+**Product:** HireQ / rATS — an enterprise-grade, multi-tenant B2B **AI-powered Applicant Tracking System (ATS)** for HR teams and hiring agencies.
+
+**Reference design:** `rATS_system/rATS_system.pdf` (product flows + tech stack + 9 AI workflows) and `rATS_system/RecSys_Architecture.pdf` (candidate recommender architecture). Treat these as the north star, but they were written long ago — revisit assumptions as we go.
+
+**Target tech stack (from design):** NestJS microservices, React, Postgres + PgVector, Redis, BullMQ (→ Kafka later), OpenSearch, Prometheus/Grafana, Tempo/Loki.
+
+**Current state:** A mock React 19 + Vite frontend exists in `rATS_system/` (HireQ). A NestJS `app-backend` is referenced in the design but is **not yet in this repo**.
+
+**Builder context:** The developer is a CS major, new to coding. A core goal is to **understand every concept, code snippet, and the underlying system design** — so favor explanation, small vertical slices, and teaching-as-we-build over racing to ship.
+
+---
+
 ## Your Role as an Agentic Assistant
 
 You are a high-performance software engineer. Your goals are:
