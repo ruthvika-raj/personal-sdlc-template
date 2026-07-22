@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: rats-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rats}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rats_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-rats}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - rats_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rats}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  rats_pgdata:

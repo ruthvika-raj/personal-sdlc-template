@@ -1,3 +1,14 @@
 .worktrees/
 .private-journal/
 .claude/
+
+# Secrets — never commit real env files
+.env
+.env.local
+
+# Dependencies / build output
+node_modules/
+dist/
+
+# OS
+.DS_Store
