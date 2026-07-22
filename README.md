@@ -2,6 +2,8 @@
 
 A plug-and-play starter kit for building real projects with Claude. Works with any tool that supports Claude — no special setup required.
 
+> **Building the rATS backend?** See **[docs/DEV_SETUP.md](docs/DEV_SETUP.md)** to run the NestJS backend + local Postgres.
+
 ---
 
 ## Works With Any Claude-Powered Tool
