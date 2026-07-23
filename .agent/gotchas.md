@@ -28,5 +28,32 @@ Failure patterns seen in this project, with the "Tell" that signals each.
 - **Tell:** `Cannot find module '.../dist/main'`.
 - **Fix:** use `npm run start` / `start:dev`, or run `npm run build` first. `start:prod` needs `dist/`.
 
+## Prisma 7
+
+### Requires a driver adapter
+- **Tell:** `PrismaClientInitializationError: PrismaClient was instantiated without any options. A driver adapter is required`.
+- **Fix:** `npm i @prisma/adapter-pg`; `new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) })`.
+
+### `.env` not auto-loaded
+- **Tell:** `DATABASE_URL` is undefined at runtime/tests.
+- **Fix:** Prisma 7 does not auto-load `.env`. Add `import 'dotenv/config'` (or `@nestjs/config`) so the app has it; `prisma.config.ts` already imports it for the CLI.
+
+### WASM query compiler + Jest
+- **Tell:** `A dynamic import callback was invoked without --experimental-vm-modules` during `$connect`.
+- **Fix:** run Jest with `NODE_OPTIONS=--experimental-vm-modules` (baked into the test scripts). The app runtime is unaffected.
+
+### Generated client uses `.js` import extensions
+- **Tell:** Jest: `Cannot find module './enums.js'` from `generated/prisma/client.ts` (though `tsc`/`nest build` succeed).
+- **Fix:** add Jest `moduleNameMapper`: `"^(\\.{1,2}/.*)\\.js$": "$1"`.
+
+### Build output path shifts when code lives outside `src/`
+- **Tell:** `Cannot find module '.../dist/main.js'`; file is actually at `dist/src/main.js`.
+- **Cause:** generating the Prisma client to `apps/backend/generated/` (outside `src/`) changed the compile root.
+- **Fix:** point run scripts at `dist/src/main` (or keep generated code out of the TS build root).
+
+### `prisma init` scaffolds agent-skill docs
+- **Tell:** `.agents/`, `.windsurf/`, `skills-lock.json` appear after `prisma init`.
+- **Fix:** git-ignore them — they're editor/agent docs, not project code.
+
 ---
-Last updated: 2026-07-22
+Last updated: 2026-07-23

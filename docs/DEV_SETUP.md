@@ -80,6 +80,25 @@ docker exec -it rats-postgres psql -U rats -d rats
 The image is `pgvector/pgvector:pg16` — Postgres 16 with the **pgvector** extension
 pre-installed, ready for the AI/embeddings work in later phases.
 
+### Prisma (ORM) — Phase 1+
+
+The backend talks to Postgres through **Prisma**. Connection string lives in
+`apps/backend/.env` as `DATABASE_URL` (git-ignored; points at the Docker Postgres, port 5544).
+
+```bash
+cd apps/backend
+npx prisma generate                       # regenerate the typed client (also runs on npm install)
+npx prisma migrate dev --name <change>    # create + apply a migration after editing schema.prisma
+npx prisma studio                         # optional: browse the DB in a GUI
+```
+
+The data model lives in `apps/backend/prisma/schema.prisma`. Migrations are in
+`apps/backend/prisma/migrations/` (committed).
+
+> **Tests need the database running.** The e2e tests hit real Postgres, so
+> `docker compose up -d` must be running before `npm run test:e2e`.
+> (Prisma 7 note: tests run under `NODE_OPTIONS=--experimental-vm-modules` — already baked into the npm scripts — because Prisma's query compiler loads via dynamic import.)
+
 ---
 
 ## 5. Ports & config

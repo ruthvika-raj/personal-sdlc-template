@@ -14,15 +14,17 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] Postgres defined via Docker Compose (`pgvector/pgvector:pg16`) — *defined, not yet connected*
 - [x] Developer runbook (`docs/DEV_SETUP.md`)
 
-## ⬜ Phase 1 — Database & first entity (next)
-- [ ] Choose the ORM (Prisma vs TypeORM) — deliberate decision, its own `/brainstorm`
-- [ ] Connect the NestJS app to Postgres
-- [ ] First real table + migration (candidate: a minimal Account)
-- [ ] Read/write it end-to-end with tests
+## ✅ Phase 1 — Database & first entity
+- [x] Chose the ORM: **Prisma**
+- [x] Connected the NestJS app to Postgres (Prisma 7 + `@prisma/adapter-pg`)
+- [x] First real table + migration: **Account** (`id`, `name`, `createdAt`)
+- [x] Read/write end-to-end with tests: `POST /accounts`, `GET /accounts/:id`, `GET /accounts` (e2e vs real Postgres)
 
-## ⬜ Phase 2 — Account management (per PDF)
+## ⬜ Phase 2 — Account management (per PDF) — next
+- [ ] Input validation (class-validator + ValidationPipe)
 - [ ] Account signup, activation email, verification flow
 - [ ] Default user creation
+- [ ] Update/Delete account (finish CRUD)
 
 ## ⬜ Later phases (from the design, sequenced later)
 - [ ] User management & roles/permissions (RBAC)
