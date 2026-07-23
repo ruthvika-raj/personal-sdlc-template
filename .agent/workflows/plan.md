@@ -31,6 +31,7 @@ Use this workflow once a design has been approved to create a bite-sized, execut
    - IF the source doesn't exist, create a task to build it.
    - *Tip*: "Mocking" in the UI component is technical debt. Mock at the source/API level instead.
 5. **Infrastructure Safety Checks**:
+    - **Port conflict scan**: For every host port the plan will bind (dev servers, `docker-compose` port mappings), check it is free with `lsof -nP -iTCP:<port> -sTCP:LISTEN`. If occupied, make the port overridable via env in the plan and pick a free default. (A native service like Postgres on 5432 will otherwise cause `port is already allocated`.)
     - **Remote Schema Verification**: Verify that every database column referenced in new code has actually been applied to the live Supabase project. Run `npm test tests/infrastructure/schema.test.ts` and `node scripts/status-quovadis.js` to ensure the live DB matches expectations.
     - **Environment Parity**: Ensure your local `.env.local` has the exact same secrets as Vercel before testing begins.
     - IF columns are missing, keys are missing, or data types are wrong, create a **Safety/Migration** task as the first bite-sized task.
