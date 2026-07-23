@@ -54,4 +54,14 @@ describe('Accounts (e2e)', () => {
     expect(Array.isArray(listBody)).toBe(true);
     expect(listBody.some((a) => a.id === id)).toBe(true);
   });
+
+  it('rejects creating an account with no name (400)', async () => {
+    await request(app.getHttpServer()).post('/accounts').send({}).expect(400);
+  });
+
+  it('returns 404 for an unknown account id', async () => {
+    await request(app.getHttpServer())
+      .get('/accounts/00000000-0000-0000-0000-000000000000')
+      .expect(404);
+  });
 });
