@@ -1,0 +1,20 @@
+// Prisma schema — the single place that describes our database tables.
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  // NestJS compiles to CommonJS, so generate a CommonJS-compatible client.
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// The top-level tenant: a company or hiring agency that subscribes to rATS.
+model Account {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+}
