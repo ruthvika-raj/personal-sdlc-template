@@ -203,6 +203,13 @@ describe('Accounts (e2e)', () => {
       .expect(400);
   });
 
+  it('rejects signup with an invalid email (400)', async () => {
+    await request(app.getHttpServer())
+      .post('/accounts/signup')
+      .send({ name: 'Bad Email Co', email: 'not-an-email' })
+      .expect(400);
+  });
+
   it('rejects duplicate signup with the same email (409)', async () => {
     const email = uniqueEmail();
     await request(app.getHttpServer())
