@@ -20,11 +20,15 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] First real table + migration: **Account** (`id`, `name`, `createdAt`)
 - [x] Read/write end-to-end with tests: `POST /accounts`, `GET /accounts/:id`, `GET /accounts` (e2e vs real Postgres)
 
-## ⬜ Phase 2 — Account management (per PDF) — next
-- [ ] Input validation (class-validator + ValidationPipe)
-- [ ] Account signup, activation email, verification flow
+## ✅ Phase 2 — Account validation & finish CRUD
+- [x] Input validation (class-validator + global ValidationPipe via APP_PIPE; unknown fields → 400)
+- [x] Update account (`PATCH /accounts/:id`)
+- [x] Delete account (`DELETE /accounts/:id`)
+
+## ⬜ Phase 3 — Account signup & verification (per PDF) — next
+- [ ] Account signup flow
+- [ ] Activation email + verification flow
 - [ ] Default user creation
-- [ ] Update/Delete account (finish CRUD)
 
 ## ⬜ Later phases (from the design, sequenced later)
 - [ ] User management & roles/permissions (RBAC)

@@ -55,5 +55,15 @@ Failure patterns seen in this project, with the "Tell" that signals each.
 - **Tell:** `.agents/`, `.windsurf/`, `skills-lock.json` appear after `prisma init`.
 - **Fix:** git-ignore them — they're editor/agent docs, not project code.
 
+## NestJS
+
+### Global ValidationPipe in main.ts doesn't apply in e2e tests
+- **Tell:** validation works when running the server, but e2e tests expecting `400` get `201`/`200`.
+- **Cause:** e2e tests build the app with `Test.createTestingModule().createNestApplication()`, which never runs `main.ts` — so `app.useGlobalPipes(...)` there is skipped.
+- **Fix:** register the pipe as a provider so it lives in the DI container:
+  ```ts
+  providers: [{ provide: APP_PIPE, useValue: new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }) }]
+  ```
+
 ---
-Last updated: 2026-07-23
+Last updated: 2026-07-24
