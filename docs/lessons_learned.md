@@ -2,6 +2,15 @@
 
 Newest entries at the top.
 
+## 2026-07-25 — Phase 3: Account signup & verification
+
+- **Migrations against existing data need a plan.** Adding a required, unique column can't run on a populated table. In dev, resetting is fine (with consent); in prod you'd add-with-default or backfill in steps. The safety prompt is a feature, not an obstacle.
+- **Tooling assumes a human.** Prisma 7's `migrate dev` demands a TTY, so it fails for an agent/CI. `migrate diff` → write the SQL file → `migrate deploy` is the non-interactive path. Know the deploy-time commands, not just the dev ones.
+- **Route order is behavior.** `GET /accounts/verify` had to precede `GET /accounts/:id`, or the framework treats "verify" as an id. Static before dynamic.
+- **Guard sensitive fields at the query, not by remembering.** Prisma `omit` strips the verification token from every response by construction, so no endpoint can accidentally leak it.
+- **Isolate tests from external services.** Overriding `MailService` with a stub kept the e2e suite fast and independent of Mailpit; the real email path was proven separately with a live run.
+- **See it to believe it.** Watching the activation email land in Mailpit and the account flip to ACTIVE made the whole abstract flow concrete.
+
 ## 2026-07-24 — Phase 2: Validation & finish CRUD
 
 - **Where you register matters as much as what you register.** A `ValidationPipe` in `main.ts` never ran in e2e tests (they skip `main.ts`). Moving it to an `APP_PIPE` provider made test and production behavior identical. Prefer DI-registered cross-cutting concerns over imperative setup in `main.ts`.

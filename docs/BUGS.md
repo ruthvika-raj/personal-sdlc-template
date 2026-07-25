@@ -12,6 +12,7 @@
 |----|----------|-------|-------------|
 | D-1 | Low | Foundations | Scaffold left sample `apps/backend/src/app.controller.ts` + `app.service.ts` (`"Hello World!"`). Safe to delete once a real feature replaces them. |
 | D-4 | Low | Phase 1 | `AccountsService` has no isolated unit tests (covered indirectly by e2e). Add focused unit tests when logic grows. |
+| D-5 | Low | Phase 3 | If sending the activation email fails, the `PENDING` account already exists but no email was sent. No "resend activation" endpoint yet. Add resend (and consider transactional create+send) in a later phase. |
 
 ## Resolved
 
