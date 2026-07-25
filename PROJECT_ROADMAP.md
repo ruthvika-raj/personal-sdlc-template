@@ -36,11 +36,14 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] Default OWNER user created on signup (nested create)
 - [x] Add member / list account's users / get user; role field (OWNER/MEMBER, unenforced)
 
-## ⬜ Phase 5 — Authentication — next
-- [ ] Passwords (hashing), login endpoint, JWT/sessions, auth guards
+## ✅ Phase 5 — Authentication
+- [x] Passwords hashed (bcryptjs); signup sets owner password, add-user optional
+- [x] `POST /auth/login` → JWT (@nestjs/jwt); 401 generic bad creds, 403 if unverified
+- [x] `GET /auth/me` protected by a custom JwtAuthGuard; passwordHash never returned
 
-## ⬜ Phase 6 — Authorization (RBAC)
-- [ ] Enforce roles/permissions; invite user + invite email; user update/deactivate
+## ⬜ Phase 6 — Authorization (RBAC) — next
+- [ ] Enforce roles/permissions (OWNER vs MEMBER) via a roles guard
+- [ ] Invite user + invite email; user update/deactivate; refresh tokens & password reset (auth hardening)
 
 ## ⬜ Later phases (from the design, sequenced later)
 - [ ] User management & roles/permissions (RBAC)
