@@ -27,4 +27,22 @@ model Account {
   verificationToken          String?
   verificationTokenExpiresAt DateTime?
   createdAt                  DateTime      @default(now())
+  users                      User[]
+}
+
+// A role within an account (not enforced yet — RBAC comes later).
+enum UserRole {
+  OWNER
+  MEMBER
+}
+
+// A person who belongs to exactly one Account (one Account → many Users).
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String?
+  role      UserRole @default(MEMBER)
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 }

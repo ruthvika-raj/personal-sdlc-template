@@ -6,22 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { isUniqueViolation } from '../prisma/prisma-errors';
 import { MailService } from '../mail/mail.service';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { UpdateAccountDto } from './dto/update-account.dto';
 import { SignupDto } from './dto/signup.dto';
 
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-// Duck-typed check for Prisma's unique-constraint violation error.
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === 'P2002'
-  );
-}
 
 // Business logic for accounts. Prisma + Mail are injected by NestJS (DI).
 @Injectable()
@@ -89,6 +80,8 @@ export class AccountsService {
           status: 'PENDING',
           verificationToken: token,
           verificationTokenExpiresAt: expiresAt,
+          // Create the account's first user (the owner) atomically.
+          users: { create: { email: dto.email, role: 'OWNER' } },
         },
         omit: this.publicOmit,
       });
