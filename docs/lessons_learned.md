@@ -2,6 +2,13 @@
 
 Newest entries at the top.
 
+## 2026-07-24 — Phase 2: Validation & finish CRUD
+
+- **Where you register matters as much as what you register.** A `ValidationPipe` in `main.ts` never ran in e2e tests (they skip `main.ts`). Moving it to an `APP_PIPE` provider made test and production behavior identical. Prefer DI-registered cross-cutting concerns over imperative setup in `main.ts`.
+- **Delete the code a new tool makes redundant.** Once the global pipe enforced "name required", the manual `if (!name)` check was dead weight — removed it. New abstractions should retire the old thing, not sit beside it.
+- **Reuse existing methods for consistency.** `update`/`remove` both call the existing `findOne()` for their 404, so "not found" behaves identically across every verb — no duplicated existence check.
+- **Some tests pass for the wrong reason at RED.** The "404 on unknown id for PATCH/DELETE" tests passed before the routes existed (Nest 404s unknown routes). They only became *meaningful* once the routes existed and still returned 404. Watch what a green actually proves.
+
 ## 2026-07-23 — Phase 1: Database & first entity (Account)
 
 - **Brand-new tool versions carry hidden tax.** Prisma 7 changed its whole connection model (driver adapters, WASM query compiler, no auto `.env`). Most of the phase's time went to *integration friction*, not our own logic. When a major dep is fresh, budget for that and read its errors literally.
