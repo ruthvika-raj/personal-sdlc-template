@@ -65,5 +65,24 @@ Failure patterns seen in this project, with the "Tell" that signals each.
   providers: [{ provide: APP_PIPE, useValue: new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }) }]
   ```
 
+### Static route captured by a param route
+- **Tell:** `GET /accounts/verify` returns a 404 "Account verify not found" — it's being treated as `GET /accounts/:id` with id="verify".
+- **Fix:** declare static routes (`@Get('verify')`) BEFORE param routes (`@Get(':id')`) in the controller.
+
+## Prisma 7 (migrations)
+
+### `migrate dev` requires a TTY (fails in non-interactive shells/agents)
+- **Tell:** `Prisma Migrate has detected that the environment is non-interactive, which is not supported.` (also with `--create-only`).
+- **Fix:** generate the SQL non-interactively and apply with deploy:
+  ```bash
+  npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script > prisma/migrations/<ts>_name/migration.sql
+  npx prisma migrate deploy
+  ```
+  (Prisma 7 removed `--from-url`; use `--from-config-datasource`.)
+
+### Adding a required column to a table with rows
+- **Tell:** `Added the required column ... without a default value. There are N rows ... not possible to execute.`
+- **Fix (dev):** empty the table first — `prisma migrate reset` (needs explicit consent; set `PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION`). In prod: add with a default, or backfill in a multi-step migration.
+
 ---
-Last updated: 2026-07-24
+Last updated: 2026-07-25

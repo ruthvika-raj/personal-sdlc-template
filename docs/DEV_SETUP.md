@@ -99,6 +99,19 @@ The data model lives in `apps/backend/prisma/schema.prisma`. Migrations are in
 > `docker compose up -d` must be running before `npm run test:e2e`.
 > (Prisma 7 note: tests run under `NODE_OPTIONS=--experimental-vm-modules` — already baked into the npm scripts — because Prisma's query compiler loads via dynamic import.)
 
+### Mail (Mailpit) — Phase 3+
+
+Signup sends an activation email. In dev we use **Mailpit** (a fake local mail server in Docker):
+`docker compose up -d` starts it alongside Postgres.
+
+- **Web inbox:** <http://localhost:8025> — every "sent" email lands here (nothing leaves your machine).
+- **SMTP:** `localhost:1025` — the app sends here (configured via `MAIL_HOST`/`MAIL_PORT` in `.env`).
+
+Try it: `POST /accounts/signup { "name": "...", "email": "you@example.com" }`, then open the inbox
+and click the activation link → the account flips from `PENDING` to `ACTIVE`.
+
+> The e2e tests **stub the mailer** (they don't need Mailpit running), but they do need Postgres.
+
 ---
 
 ## 5. Ports & config

@@ -25,10 +25,15 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] Update account (`PATCH /accounts/:id`)
 - [x] Delete account (`DELETE /accounts/:id`)
 
-## ⬜ Phase 3 — Account signup & verification (per PDF) — next
-- [ ] Account signup flow
-- [ ] Activation email + verification flow
-- [ ] Default user creation
+## ✅ Phase 3 — Account signup & verification
+- [x] Signup flow (`POST /accounts/signup` → PENDING account + token)
+- [x] Activation email (Mailpit in Docker; nodemailer) + verification (`GET /accounts/verify`)
+- [x] Unique email (duplicate → 409); token expiry (24h)
+- [ ] Default user creation — deferred to the User-management phase
+
+## ⬜ Phase 4 — User management (per PDF) — next
+- [ ] User entity + relation to Account (default user on signup)
+- [ ] Invite user, user roles/permissions (RBAC), login/auth
 
 ## ⬜ Later phases (from the design, sequenced later)
 - [ ] User management & roles/permissions (RBAC)
