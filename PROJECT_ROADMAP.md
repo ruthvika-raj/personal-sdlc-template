@@ -31,9 +31,16 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] Unique email (duplicate → 409); token expiry (24h)
 - [ ] Default user creation — deferred to the User-management phase
 
-## ⬜ Phase 4 — User management (per PDF) — next
-- [ ] User entity + relation to Account (default user on signup)
-- [ ] Invite user, user roles/permissions (RBAC), login/auth
+## ✅ Phase 4 — User management (relations)
+- [x] User entity + Account relation (1→many, cascade delete)
+- [x] Default OWNER user created on signup (nested create)
+- [x] Add member / list account's users / get user; role field (OWNER/MEMBER, unenforced)
+
+## ⬜ Phase 5 — Authentication — next
+- [ ] Passwords (hashing), login endpoint, JWT/sessions, auth guards
+
+## ⬜ Phase 6 — Authorization (RBAC)
+- [ ] Enforce roles/permissions; invite user + invite email; user update/deactivate
 
 ## ⬜ Later phases (from the design, sequenced later)
 - [ ] User management & roles/permissions (RBAC)
