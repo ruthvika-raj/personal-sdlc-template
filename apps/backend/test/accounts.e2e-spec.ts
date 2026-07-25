@@ -64,4 +64,54 @@ describe('Accounts (e2e)', () => {
       .get('/accounts/00000000-0000-0000-0000-000000000000')
       .expect(404);
   });
+
+  it('updates an account name (PATCH)', async () => {
+    const created = await request(app.getHttpServer())
+      .post('/accounts')
+      .send({ name: `Old ${Date.now()}` })
+      .expect(201);
+    const id = (created.body as AccountResponse).id;
+
+    const patched = await request(app.getHttpServer())
+      .patch(`/accounts/${id}`)
+      .send({ name: 'New Name' })
+      .expect(200);
+    expect((patched.body as AccountResponse).name).toBe('New Name');
+
+    const one = await request(app.getHttpServer())
+      .get(`/accounts/${id}`)
+      .expect(200);
+    expect((one.body as AccountResponse).name).toBe('New Name');
+  });
+
+  it('returns 404 when updating an unknown account', async () => {
+    await request(app.getHttpServer())
+      .patch('/accounts/00000000-0000-0000-0000-000000000000')
+      .send({ name: 'X' })
+      .expect(404);
+  });
+
+  it('deletes an account, then it is gone (404)', async () => {
+    const created = await request(app.getHttpServer())
+      .post('/accounts')
+      .send({ name: `Del ${Date.now()}` })
+      .expect(201);
+    const id = (created.body as AccountResponse).id;
+
+    await request(app.getHttpServer()).delete(`/accounts/${id}`).expect(200);
+    await request(app.getHttpServer()).get(`/accounts/${id}`).expect(404);
+  });
+
+  it('returns 404 when deleting an unknown account', async () => {
+    await request(app.getHttpServer())
+      .delete('/accounts/00000000-0000-0000-0000-000000000000')
+      .expect(404);
+  });
+
+  it('rejects unknown fields in the body (400)', async () => {
+    await request(app.getHttpServer())
+      .post('/accounts')
+      .send({ name: 'Acme', isAdmin: true })
+      .expect(400);
+  });
 });

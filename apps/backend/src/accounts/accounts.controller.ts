@@ -1,13 +1,15 @@
 import {
-  BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
+  Patch,
   Post,
 } from '@nestjs/common';
 import { AccountsService } from './accounts.service';
 import { CreateAccountDto } from './dto/create-account.dto';
+import { UpdateAccountDto } from './dto/update-account.dto';
 
 @Controller('accounts')
 export class AccountsController {
@@ -15,9 +17,6 @@ export class AccountsController {
 
   @Post()
   create(@Body() dto: CreateAccountDto) {
-    if (!dto?.name) {
-      throw new BadRequestException('name is required');
-    }
     return this.accounts.create(dto);
   }
 
@@ -29,5 +28,15 @@ export class AccountsController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.accounts.findOne(id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateAccountDto) {
+    return this.accounts.update(id, dto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.accounts.remove(id);
   }
 }
