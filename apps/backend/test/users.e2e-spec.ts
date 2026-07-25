@@ -126,6 +126,29 @@ describe('Users (e2e)', () => {
       .expect(409);
   });
 
+  it('rejects adding a user with an invalid email (400)', async () => {
+    const accountId = await makeAccount();
+    await request(app.getHttpServer())
+      .post(`/accounts/${accountId}/users`)
+      .send({ email: 'not-an-email' })
+      .expect(400);
+  });
+
+  it('cascade: deleting an account removes its users', async () => {
+    const accountId = await makeAccount();
+    const created = await request(app.getHttpServer())
+      .post(`/accounts/${accountId}/users`)
+      .send({ email: uniqueEmail() })
+      .expect(201);
+    const userId = (created.body as UserResponse).id;
+
+    await request(app.getHttpServer())
+      .delete(`/accounts/${accountId}`)
+      .expect(200);
+    // the user is gone with the account
+    await request(app.getHttpServer()).get(`/users/${userId}`).expect(404);
+  });
+
   it('signup creates a default OWNER user for the account', async () => {
     const email = uniqueEmail();
     const signup = await request(app.getHttpServer())
