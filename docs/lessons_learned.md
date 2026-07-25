@@ -2,6 +2,14 @@
 
 Newest entries at the top.
 
+## 2026-07-25 — Phase 4: User management (relations)
+
+- **Relations are just a foreign key + a convention.** A `User.accountId` pointing at `Account.id` is the whole idea; Prisma's relation field and `include`/nested-create are conveniences on top. Demystified once you see the column.
+- **Nested create = atomicity for free.** `account.create({ data: { …, users: { create: {…} } } })` makes the account and its owner in one transaction — no half-created state if one part fails.
+- **`onDelete: Cascade` is a decision, not a default.** We chose it so deleting an account cleans up its users; without it, the FK would block the delete. Test the behavior you rely on (added a cascade e2e test during audit).
+- **Extract the third time you'd copy.** `isUniqueViolation` was about to be duplicated in a second service, so it moved to a shared util — the right moment, not sooner (YAGNI) and not later (DRY debt).
+- **Additive migrations are painless.** Adding a brand-new table needed no data reset/consent — unlike Phase 3's required-column-on-existing-rows.
+
 ## 2026-07-25 — Phase 3: Account signup & verification
 
 - **Migrations against existing data need a plan.** Adding a required, unique column can't run on a populated table. In dev, resetting is fine (with consent); in prod you'd add-with-default or backfill in steps. The safety prompt is a feature, not an obstacle.
