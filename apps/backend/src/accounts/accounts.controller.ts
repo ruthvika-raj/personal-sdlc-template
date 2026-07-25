@@ -6,10 +6,12 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { AccountsService } from './accounts.service';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { UpdateAccountDto } from './dto/update-account.dto';
+import { SignupDto } from './dto/signup.dto';
 
 @Controller('accounts')
 export class AccountsController {
@@ -18,6 +20,18 @@ export class AccountsController {
   @Post()
   create(@Body() dto: CreateAccountDto) {
     return this.accounts.create(dto);
+  }
+
+  @Post('signup')
+  signup(@Body() dto: SignupDto) {
+    return this.accounts.signup(dto);
+  }
+
+  // NOTE: static routes must be declared BEFORE ':id', otherwise
+  // "verify" would be captured as an :id value.
+  @Get('verify')
+  verify(@Query('token') token: string) {
+    return this.accounts.verify(token);
   }
 
   @Get()

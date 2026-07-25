@@ -12,9 +12,19 @@ datasource db {
   provider = "postgresql"
 }
 
+// Whether an account has completed email verification.
+enum AccountStatus {
+  PENDING
+  ACTIVE
+}
+
 // The top-level tenant: a company or hiring agency that subscribes to rATS.
 model Account {
-  id        String   @id @default(uuid())
-  name      String
-  createdAt DateTime @default(now())
+  id                         String        @id @default(uuid())
+  name                       String
+  email                      String        @unique
+  status                     AccountStatus @default(PENDING)
+  verificationToken          String?
+  verificationTokenExpiresAt DateTime?
+  createdAt                  DateTime      @default(now())
 }

@@ -16,5 +16,14 @@ services:
       timeout: 5s
       retries: 5
 
+  # Local fake mail server: captures all outgoing email (nothing leaves your machine).
+  # SMTP on 1025 (the app sends here); web inbox at http://localhost:8025 to view emails.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: rats-mailpit
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
 volumes:
   rats_pgdata:
