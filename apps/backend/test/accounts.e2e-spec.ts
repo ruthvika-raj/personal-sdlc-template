@@ -138,7 +138,7 @@ describe('Accounts (e2e)', () => {
     const email = uniqueEmail();
     const res = await request(app.getHttpServer())
       .post('/accounts/signup')
-      .send({ name: 'Signup Co', email })
+      .send({ name: 'Signup Co', email, password: 'sup3rsecret!' })
       .expect(201);
     const body = res.body as AccountResponse;
     expect(body).toMatchObject({ name: 'Signup Co', email, status: 'PENDING' });
@@ -157,7 +157,7 @@ describe('Accounts (e2e)', () => {
     const email = uniqueEmail();
     await request(app.getHttpServer())
       .post('/accounts/signup')
-      .send({ name: 'Verify Co', email })
+      .send({ name: 'Verify Co', email, password: 'sup3rsecret!' })
       .expect(201);
     const row = await prisma.account.findUnique({
       where: { email },
@@ -187,7 +187,7 @@ describe('Accounts (e2e)', () => {
     const email = uniqueEmail();
     await request(app.getHttpServer())
       .post('/accounts/signup')
-      .send({ name: 'Expired Co', email })
+      .send({ name: 'Expired Co', email, password: 'sup3rsecret!' })
       .expect(201);
     // force the token to be expired
     await prisma.account.update({
@@ -206,7 +206,11 @@ describe('Accounts (e2e)', () => {
   it('rejects signup with an invalid email (400)', async () => {
     await request(app.getHttpServer())
       .post('/accounts/signup')
-      .send({ name: 'Bad Email Co', email: 'not-an-email' })
+      .send({
+        name: 'Bad Email Co',
+        email: 'not-an-email',
+        password: 'sup3rsecret!',
+      })
       .expect(400);
   });
 
@@ -214,11 +218,11 @@ describe('Accounts (e2e)', () => {
     const email = uniqueEmail();
     await request(app.getHttpServer())
       .post('/accounts/signup')
-      .send({ name: 'First', email })
+      .send({ name: 'First', email, password: 'sup3rsecret!' })
       .expect(201);
     await request(app.getHttpServer())
       .post('/accounts/signup')
-      .send({ name: 'Second', email })
+      .send({ name: 'Second', email, password: 'sup3rsecret!' })
       .expect(409);
   });
 });

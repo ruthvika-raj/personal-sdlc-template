@@ -5,22 +5,31 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUniqueViolation } from '../prisma/prisma-errors';
+import { hashPassword } from '../auth/password.util';
 import { CreateUserDto } from './dto/create-user.dto';
 
 @Injectable()
 export class UsersService {
+  // Never expose the password hash in API responses.
+  private readonly publicOmit = { passwordHash: true } as const;
+
   constructor(private readonly prisma: PrismaService) {}
 
   async create(accountId: string, dto: CreateUserDto) {
     await this.assertAccountExists(accountId);
+    const passwordHash = dto.password
+      ? await hashPassword(dto.password)
+      : undefined;
     try {
       return await this.prisma.user.create({
         data: {
           email: dto.email,
           name: dto.name,
           role: dto.role, // undefined → DB default MEMBER
+          passwordHash,
           accountId,
         },
+        omit: this.publicOmit,
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -32,11 +41,17 @@ export class UsersService {
 
   async findByAccount(accountId: string) {
     await this.assertAccountExists(accountId);
-    return this.prisma.user.findMany({ where: { accountId } });
+    return this.prisma.user.findMany({
+      where: { accountId },
+      omit: this.publicOmit,
+    });
   }
 
   async findOne(id: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      omit: this.publicOmit,
+    });
     if (!user) {
       throw new NotFoundException(`User ${id} not found`);
     }

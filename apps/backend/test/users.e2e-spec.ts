@@ -153,7 +153,7 @@ describe('Users (e2e)', () => {
     const email = uniqueEmail();
     const signup = await request(app.getHttpServer())
       .post('/accounts/signup')
-      .send({ name: 'Owner Co', email })
+      .send({ name: 'Owner Co', email, password: 'sup3rsecret!' })
       .expect(201);
     const accountId = (signup.body as AccountResponse).id;
 

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { isUniqueViolation } from '../prisma/prisma-errors';
+import { hashPassword } from '../auth/password.util';
 import { MailService } from '../mail/mail.service';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { UpdateAccountDto } from './dto/update-account.dto';
@@ -71,6 +72,7 @@ export class AccountsService {
   async signup(dto: SignupDto) {
     const token = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + VERIFICATION_TTL_MS);
+    const passwordHash = await hashPassword(dto.password);
 
     try {
       const account = await this.prisma.account.create({
@@ -81,7 +83,7 @@ export class AccountsService {
           verificationToken: token,
           verificationTokenExpiresAt: expiresAt,
           // Create the account's first user (the owner) atomically.
-          users: { create: { email: dto.email, role: 'OWNER' } },
+          users: { create: { email: dto.email, role: 'OWNER', passwordHash } },
         },
         omit: this.publicOmit,
       });
