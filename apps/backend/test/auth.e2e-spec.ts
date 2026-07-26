@@ -102,6 +102,32 @@ describe('Auth (e2e)', () => {
     expect(body.passwordHash).toBeUndefined(); // never leaked
   });
 
+  it('rejects login for a user who has no password set (401)', async () => {
+    // signup owner (has password) + verify the account
+    const ownerEmail = await signup(true);
+    const account = await prisma.account.findUnique({
+      where: { email: ownerEmail },
+    });
+    // add a member WITHOUT a password under the (verified) account
+    const memberEmail = uniqueEmail();
+    await request(app.getHttpServer())
+      .post(`/accounts/${account!.id}/users`)
+      .send({ email: memberEmail })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: memberEmail, password: PASSWORD })
+      .expect(401);
+  });
+
+  it('rejects login with a missing password (400)', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: uniqueEmail() })
+      .expect(400);
+  });
+
   it('GET /auth/me without a token is 401', async () => {
     await request(app.getHttpServer()).get('/auth/me').expect(401);
   });
