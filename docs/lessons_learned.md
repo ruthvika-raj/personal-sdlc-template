@@ -2,6 +2,15 @@
 
 Newest entries at the top.
 
+## 2026-07-25 — Phase 5: Authentication (JWT)
+
+- **Order of checks is a security decision.** Validating credentials *before* the verified-status check means a wrong password can't reveal whether an account exists. The 401 stays generic; the 403 only appears once creds are proven.
+- **Guard the sensitive field at the query, and prove it.** `passwordHash` is omitted from every returned query; the login query that must read it never returns the row. An e2e test asserts `/auth/me` has no `passwordHash`.
+- **Test the branch, not just the feature.** "Wrong password" and "unknown email" both 401, but the "user exists with no password" branch was separately untested — audit added it.
+- **Transparency over idiom (for learning).** A ~15-line custom guard made JWT verification legible in a way Passport's strategies would have hidden.
+- **New-tooling type friction is routine now.** `isolatedModules` forced `import type` on a decorated param; `@nestjs/jwt`'s `expiresIn` string type pushed us to seconds. Read the compiler; adjust.
+- **This is learning-grade auth.** Solid fundamentals, but production needs refresh tokens, rate limiting, password reset, and a real secret — all explicitly deferred, not forgotten.
+
 ## 2026-07-25 — Phase 4: User management (relations)
 
 - **Relations are just a foreign key + a convention.** A `User.accountId` pointing at `Account.id` is the whole idea; Prisma's relation field and `include`/nested-create are conveniences on top. Demystified once you see the column.

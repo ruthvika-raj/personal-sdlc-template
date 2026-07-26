@@ -69,6 +69,14 @@ Failure patterns seen in this project, with the "Tell" that signals each.
 - **Tell:** `GET /accounts/verify` returns a 404 "Account verify not found" — it's being treated as `GET /accounts/:id` with id="verify".
 - **Fix:** declare static routes (`@Get('verify')`) BEFORE param routes (`@Get(':id')`) in the controller.
 
+### Decorated param type + isolatedModules
+- **Tell:** build error `TS1272: A type referenced in a decorated signature must be imported with 'import type' ...`.
+- **Fix:** import the param's type with `import type { Foo } from '...'` (e.g. `AuthenticatedRequest` used in a `@Req()` param).
+
+### @nestjs/jwt expiresIn string type
+- **Tell:** `Type 'string' is not assignable to type 'number | StringValue | undefined'` on `signOptions.expiresIn`.
+- **Fix:** pass seconds as a number (`Number(process.env.JWT_EXPIRES_IN_SECONDS ?? 3600)`) instead of a string like `'1h'`.
+
 ## Prisma 7 (migrations)
 
 ### `migrate dev` requires a TTY (fails in non-interactive shells/agents)
