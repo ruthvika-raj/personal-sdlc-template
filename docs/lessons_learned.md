@@ -2,6 +2,14 @@
 
 Newest entries at the top.
 
+## 2026-07-28 — Phase 10: Jobs (product domain begins)
+
+- **The platform pays dividends.** The first product resource needed almost no new *auth* work — it just reused JWT guards, relations, validation, and status-enum patterns. Investing in the foundation made the feature fast.
+- **Tenancy is an identity fact, not a URL parameter.** Deriving the account from the JWT (`req.user.accountId`) and scoping every query by it is cleaner than nesting `/accounts/:id/...` and centralizes the rule in one place.
+- **Verify ownership before mutating by id.** `update/publish/archive` update by `id`, but only after `findOne(user, id)` confirms the job is in the caller's account — otherwise a raw `update({ where: { id } })` would be a cross-tenant hole. Tested with an explicit cross-account write → 404.
+- **State machines belong in the service.** Enforcing `publish` only from `DRAFT` (400 otherwise) keeps illegal states unreachable and is trivial to test transition-by-transition.
+- **A tiny custom decorator improves every handler.** `@CurrentUser()` reads cleaner than `@Req()` + digging into `req.user`, and it types the payload.
+
 ## 2026-07-28 — Phase 9: Login rate limiting
 
 - **A cross-cutting feature ripples into the whole test suite.** Turning on throttling made 17 *unrelated* tests fail (they log in many times). New global behavior forces you to decide, per test, whether it should apply — most should bypass it; one dedicated suite should exercise it for real.
