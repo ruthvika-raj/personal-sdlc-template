@@ -55,6 +55,13 @@ Failure patterns seen in this project, with the "Tell" that signals each.
 - **Tell:** `.agents/`, `.windsurf/`, `skills-lock.json` appear after `prisma init`.
 - **Fix:** git-ignore them — they're editor/agent docs, not project code.
 
+## Testing
+
+### e2e suites flake under Jest's default parallelism
+- **Tell:** each e2e file passes alone, but running all together fails a few (often timeouts) and is very slow.
+- **Cause:** Jest runs test files in parallel workers; each spins up a full Nest app + Prisma pool and does heavy bcrypt, saturating CPU/DB connections and tripping the 5s per-test timeout.
+- **Fix:** run e2e serially — `jest --config ./test/jest-e2e.json --runInBand`.
+
 ## NestJS
 
 ### Global APP_GUARD (e.g. ThrottlerGuard) can't be disabled with overrideGuard() in tests
