@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import {
   ForbiddenException,
   Injectable,
@@ -6,8 +7,20 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { comparePassword } from './password.util';
+import { sha256Hex } from './token.util';
 import { LoginDto } from './dto/login.dto';
 import { AuthPayload } from './auth.types';
+
+const REFRESH_SECRET =
+  process.env.JWT_REFRESH_SECRET ?? 'dev-insecure-refresh-secret-change-me';
+const REFRESH_EXPIRES_IN = Number(
+  process.env.JWT_REFRESH_EXPIRES_IN_SECONDS ?? 604800,
+);
+
+export interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+}
 
 @Injectable()
 export class AuthService {
@@ -16,7 +29,7 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  async login(dto: LoginDto): Promise<{ accessToken: string }> {
+  async login(dto: LoginDto): Promise<Tokens> {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
       include: { account: { select: { status: true } } },
@@ -37,6 +50,72 @@ export class AuthService {
       throw new ForbiddenException('Account is not verified');
     }
 
+    return this.issueTokens({
+      id: user.id,
+      email: user.email,
+      accountId: user.accountId,
+      role: user.role,
+    });
+  }
+
+  async refresh(refreshToken: string): Promise<Tokens> {
+    let payload: { sub: string };
+    try {
+      payload = await this.jwt.verifyAsync<{ sub: string }>(refreshToken, {
+        secret: REFRESH_SECRET,
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+    });
+    // Reject if logged out (no stored hash) or the token isn't the current one
+    // (rotation invalidated it).
+    if (
+      !user ||
+      !user.refreshTokenHash ||
+      user.refreshTokenHash !== sha256Hex(refreshToken)
+    ) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    return this.issueTokens({
+      id: user.id,
+      email: user.email,
+      accountId: user.accountId,
+      role: user.role,
+    });
+  }
+
+  async logout(userId: string): Promise<{ success: true }> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { refreshTokenHash: null },
+    });
+    return { success: true };
+  }
+
+  async me(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      omit: { passwordHash: true, refreshTokenHash: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    return user;
+  }
+
+  // Sign a new access + refresh pair and persist the new refresh token's hash
+  // (rotation: any previous refresh token stops working).
+  private async issueTokens(user: {
+    id: string;
+    email: string;
+    accountId: string;
+    role: string;
+  }): Promise<Tokens> {
     const payload: AuthPayload = {
       sub: user.id,
       email: user.email,
@@ -44,17 +123,17 @@ export class AuthService {
       role: user.role,
     };
     const accessToken = await this.jwt.signAsync(payload);
-    return { accessToken };
-  }
-
-  async me(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      omit: { passwordHash: true },
+    // jti makes every refresh token unique even if two are issued in the same
+    // second — otherwise identical {sub}+iat would produce an identical JWT and
+    // rotation wouldn't actually change the token.
+    const refreshToken = await this.jwt.signAsync(
+      { sub: user.id, jti: randomUUID() },
+      { secret: REFRESH_SECRET, expiresIn: REFRESH_EXPIRES_IN },
+    );
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { refreshTokenHash: sha256Hex(refreshToken) },
     });
-    if (!user) {
-      throw new UnauthorizedException();
-    }
-    return user;
+    return { accessToken, refreshToken };
   }
 }

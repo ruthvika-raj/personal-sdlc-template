@@ -12,6 +12,7 @@ const PASSWORD = 'sup3rsecret!';
 
 interface LoginResponse {
   accessToken: string;
+  refreshToken: string;
 }
 interface MeResponse {
   id: string;
@@ -144,6 +145,74 @@ describe('Auth (e2e)', () => {
     await request(app.getHttpServer())
       .get('/auth/me')
       .set('Authorization', 'Bearer not-a-real-token')
+      .expect(401);
+  });
+
+  // --- Phase 7: refresh tokens ---
+
+  async function loginTokens(email: string): Promise<LoginResponse> {
+    const res = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email, password: PASSWORD })
+      .expect(200);
+    return res.body as LoginResponse;
+  }
+
+  it('login returns both an access token and a refresh token', async () => {
+    const email = await signup(true);
+    const body = await loginTokens(email);
+    expect(body.accessToken).toEqual(expect.any(String));
+    expect(body.refreshToken).toEqual(expect.any(String));
+  });
+
+  it('refreshes to a new token pair with a valid refresh token', async () => {
+    const email = await signup(true);
+    const { refreshToken } = await loginTokens(email);
+
+    const res = await request(app.getHttpServer())
+      .post('/auth/refresh')
+      .send({ refreshToken })
+      .expect(200);
+    const body = res.body as LoginResponse;
+    expect(body.accessToken).toEqual(expect.any(String));
+    expect(body.refreshToken).toEqual(expect.any(String));
+    expect(body.refreshToken).not.toBe(refreshToken); // rotated
+  });
+
+  it('rejects a rotated (reused) refresh token (401)', async () => {
+    const email = await signup(true);
+    const { refreshToken } = await loginTokens(email);
+    // use it once (rotation invalidates the old one)
+    await request(app.getHttpServer())
+      .post('/auth/refresh')
+      .send({ refreshToken })
+      .expect(200);
+    // reuse the now-old token
+    await request(app.getHttpServer())
+      .post('/auth/refresh')
+      .send({ refreshToken })
+      .expect(401);
+  });
+
+  it('rejects a garbage refresh token (401)', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/refresh')
+      .send({ refreshToken: 'not-a-real-token' })
+      .expect(401);
+  });
+
+  it('logout revokes the refresh token (later refresh is 401)', async () => {
+    const email = await signup(true);
+    const { accessToken, refreshToken } = await loginTokens(email);
+
+    await request(app.getHttpServer())
+      .post('/auth/logout')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/auth/refresh')
+      .send({ refreshToken })
       .expect(401);
   });
 });

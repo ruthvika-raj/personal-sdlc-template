@@ -10,8 +10,11 @@ import { CreateUserDto } from './dto/create-user.dto';
 
 @Injectable()
 export class UsersService {
-  // Never expose the password hash in API responses.
-  private readonly publicOmit = { passwordHash: true } as const;
+  // Never expose secret fields in API responses.
+  private readonly publicOmit = {
+    passwordHash: true,
+    refreshTokenHash: true,
+  } as const;
 
   constructor(private readonly prisma: PrismaService) {}
 
