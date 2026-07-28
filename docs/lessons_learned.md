@@ -2,6 +2,13 @@
 
 Newest entries at the top.
 
+## 2026-07-28 — Phase 9: Login rate limiting
+
+- **A cross-cutting feature ripples into the whole test suite.** Turning on throttling made 17 *unrelated* tests fail (they log in many times). New global behavior forces you to decide, per test, whether it should apply — most should bypass it; one dedicated suite should exercise it for real.
+- **Know how the framework registers a thing before you try to override it.** A global `APP_GUARD` can't be disabled with `overrideGuard()`. Overriding the underlying `ThrottlerStorage` (report zero hits) is the reliable lever. When an override "does nothing," check what layer actually holds the behavior.
+- **Defaults + targeted overrides is a clean pattern.** A lenient global cap as a safety net, tightened on the two abuse-prone routes, beats one blanket number — and mirrors how validation/guards already compose.
+- **Deterministic beats lucky for timing tests.** Each e2e file gets its own throttler state and makes an exact request count inside the window, so the 429 test is deterministic — ran it twice to be sure, no flakiness.
+
 ## 2026-07-27 — Phase 8: Password reset
 
 - **Consolidation beats novelty.** This whole flow reused four earlier patterns (token+email, bcrypt, session revocation, deterministic hashing). Building something real from parts you already understand cements them far better than piling on new concepts.
