@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PrismaModule } from '../prisma/prisma.module';
+import { MailModule } from '../mail/mail.module';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -11,6 +12,7 @@ import { AccountMembershipGuard } from './account-membership.guard';
 @Module({
   imports: [
     PrismaModule,
+    MailModule,
     JwtModule.register({
       secret: process.env.JWT_SECRET ?? 'dev-insecure-secret-change-me',
       // expiresIn as seconds (number) — avoids the branded string type.

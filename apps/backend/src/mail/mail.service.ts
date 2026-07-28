@@ -26,4 +26,19 @@ export class MailService {
         `<p>This link expires in 24 hours.</p>`,
     });
   }
+
+  async sendPasswordReset(to: string, token: string): Promise<void> {
+    const base = process.env.APP_BASE_URL ?? 'http://localhost:3000';
+    const link = `${base}/auth/reset-password?token=${token}`;
+    await this.transporter.sendMail({
+      from: process.env.MAIL_FROM ?? 'rATS <no-reply@rats.local>',
+      to,
+      subject: 'Reset your rATS password',
+      html:
+        `<p>We received a request to reset your password.</p>` +
+        `<p>Click the link below to choose a new one:</p>` +
+        `<p><a href="${link}">${link}</a></p>` +
+        `<p>This link expires in 1 hour. If you didn't request this, ignore this email.</p>`,
+    });
+  }
 }

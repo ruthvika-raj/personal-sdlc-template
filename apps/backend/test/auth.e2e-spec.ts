@@ -23,11 +23,16 @@ interface MeResponse {
 describe('Auth (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
+  // captures the raw reset token that would be emailed
+  const sendPasswordReset = jest.fn().mockResolvedValue(undefined);
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(MailService)
-      .useValue({ sendActivation: jest.fn().mockResolvedValue(undefined) })
+      .useValue({
+        sendActivation: jest.fn().mockResolvedValue(undefined),
+        sendPasswordReset,
+      })
       .compile();
     app = moduleRef.createNestApplication();
     prisma = app.get(PrismaService);
@@ -224,5 +229,85 @@ describe('Auth (e2e)', () => {
       .post('/auth/refresh')
       .send({ refreshToken })
       .expect(401);
+  });
+
+  // --- Phase 8: password reset ---
+
+  // request a reset and return the raw token captured from the mailer
+  async function requestReset(email: string): Promise<string> {
+    sendPasswordReset.mockClear();
+    await request(app.getHttpServer())
+      .post('/auth/forgot-password')
+      .send({ email })
+      .expect(200);
+    const call = sendPasswordReset.mock.calls.at(-1) as
+      [string, string] | undefined;
+    return call ? call[1] : '';
+  }
+
+  it('forgot-password emails a token for a known account (200)', async () => {
+    const email = await signup(true);
+    const token = await requestReset(email);
+    expect(token).toEqual(expect.any(String));
+    expect(token.length).toBeGreaterThan(0);
+    expect(sendPasswordReset).toHaveBeenCalledWith(email, token);
+  });
+
+  it('forgot-password returns 200 for an unknown email but sends nothing', async () => {
+    sendPasswordReset.mockClear();
+    await request(app.getHttpServer())
+      .post('/auth/forgot-password')
+      .send({ email: uniqueEmail() })
+      .expect(200);
+    expect(sendPasswordReset).not.toHaveBeenCalled();
+  });
+
+  it('reset-password sets a new password (old fails, new works) and revokes sessions', async () => {
+    const email = await signup(true);
+    const { refreshToken } = await loginTokens(email);
+    const token = await requestReset(email);
+    const newPassword = 'brandNewPw123';
+
+    await request(app.getHttpServer())
+      .post('/auth/reset-password')
+      .send({ token, newPassword })
+      .expect(200);
+
+    // old password no longer works
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email, password: PASSWORD })
+      .expect(401);
+    // new password works
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email, password: newPassword })
+      .expect(200);
+    // sessions revoked: the pre-reset refresh token is dead
+    await request(app.getHttpServer())
+      .post('/auth/refresh')
+      .send({ refreshToken })
+      .expect(401);
+  });
+
+  it('reset-password rejects an invalid token (400)', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/reset-password')
+      .send({ token: 'not-a-real-token', newPassword: 'brandNewPw123' })
+      .expect(400);
+  });
+
+  it('reset-password rejects an expired token (400)', async () => {
+    const email = await signup(true);
+    const token = await requestReset(email);
+    // force expiry
+    await prisma.user.updateMany({
+      where: { email },
+      data: { resetTokenExpiresAt: new Date(Date.now() - 1000) },
+    });
+    await request(app.getHttpServer())
+      .post('/auth/reset-password')
+      .send({ token, newPassword: 'brandNewPw123' })
+      .expect(400);
   });
 });

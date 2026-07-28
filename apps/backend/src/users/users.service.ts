@@ -14,6 +14,8 @@ export class UsersService {
   private readonly publicOmit = {
     passwordHash: true,
     refreshTokenHash: true,
+    resetTokenHash: true,
+    resetTokenExpiresAt: true,
   } as const;
 
   constructor(private readonly prisma: PrismaService) {}

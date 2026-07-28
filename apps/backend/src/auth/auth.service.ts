@@ -1,12 +1,14 @@
-import { randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
-import { comparePassword } from './password.util';
+import { MailService } from '../mail/mail.service';
+import { comparePassword, hashPassword } from './password.util';
 import { sha256Hex } from './token.util';
 import { LoginDto } from './dto/login.dto';
 import { AuthPayload } from './auth.types';
@@ -16,6 +18,7 @@ const REFRESH_SECRET =
 const REFRESH_EXPIRES_IN = Number(
   process.env.JWT_REFRESH_EXPIRES_IN_SECONDS ?? 604800,
 );
+const RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 export interface Tokens {
   accessToken: string;
@@ -27,6 +30,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly mail: MailService,
   ) {}
 
   async login(dto: LoginDto): Promise<Tokens> {
@@ -97,10 +101,59 @@ export class AuthService {
     return { success: true };
   }
 
+  // Always returns success (never reveals whether the email exists). Only
+  // sends the email when the user is real.
+  async forgotPassword(email: string): Promise<{ success: true }> {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (user) {
+      const token = randomBytes(32).toString('hex');
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          resetTokenHash: sha256Hex(token),
+          resetTokenExpiresAt: new Date(Date.now() + RESET_TTL_MS),
+        },
+      });
+      await this.mail.sendPasswordReset(email, token);
+    }
+    return { success: true };
+  }
+
+  async resetPassword(
+    token: string,
+    newPassword: string,
+  ): Promise<{ success: true }> {
+    const user = await this.prisma.user.findFirst({
+      where: { resetTokenHash: sha256Hex(token) },
+    });
+    if (
+      !user ||
+      !user.resetTokenExpiresAt ||
+      user.resetTokenExpiresAt.getTime() < Date.now()
+    ) {
+      throw new BadRequestException('Invalid or expired reset token');
+    }
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash: await hashPassword(newPassword),
+        resetTokenHash: null,
+        resetTokenExpiresAt: null,
+        refreshTokenHash: null, // revoke all existing sessions
+      },
+    });
+    return { success: true };
+  }
+
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      omit: { passwordHash: true, refreshTokenHash: true },
+      omit: {
+        passwordHash: true,
+        refreshTokenHash: true,
+        resetTokenHash: true,
+        resetTokenExpiresAt: true,
+      },
     });
     if (!user) {
       throw new UnauthorizedException();

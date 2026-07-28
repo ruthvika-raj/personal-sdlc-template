@@ -42,9 +42,11 @@ model User {
   email        String   @unique
   name         String?
   role             UserRole @default(MEMBER)
-  passwordHash     String?
-  refreshTokenHash String?
-  accountId        String
+  passwordHash        String?
+  refreshTokenHash    String?
+  resetTokenHash      String?
+  resetTokenExpiresAt DateTime?
+  accountId           String
   account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
 }
