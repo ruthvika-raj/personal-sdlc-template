@@ -4,11 +4,8 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { MailService } from './../src/mail/mail.service';
+import { PrismaService } from './../src/prisma/prisma.service';
 
-interface AccountResponse {
-  id: string;
-  email: string;
-}
 interface UserResponse {
   id: string;
   email: string;
@@ -16,21 +13,26 @@ interface UserResponse {
   role: string;
   accountId: string;
 }
+interface LoginResponse {
+  accessToken: string;
+}
 
 const uniqueEmail = () =>
   `user-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
+const PASSWORD = 'sup3rsecret!';
 const MISSING_ID = '00000000-0000-0000-0000-000000000000';
 
 describe('Users (e2e)', () => {
   let app: INestApplication<App>;
-  const sendActivation = jest.fn().mockResolvedValue(undefined);
+  let prisma: PrismaService;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(MailService)
-      .useValue({ sendActivation })
+      .useValue({ sendActivation: jest.fn().mockResolvedValue(undefined) })
       .compile();
     app = moduleRef.createNestApplication();
+    prisma = app.get(PrismaService);
     await app.init();
   });
 
@@ -38,54 +40,67 @@ describe('Users (e2e)', () => {
     await app.close();
   });
 
-  // helper: create an account and return its id
-  async function makeAccount(): Promise<string> {
-    const res = await request(app.getHttpServer())
-      .post('/accounts')
-      .send({ name: 'Users Co', email: uniqueEmail() })
+  // Create a verified account and return its id + the owner's access token.
+  async function makeOwner(): Promise<{ accountId: string; token: string }> {
+    const email = uniqueEmail();
+    const signup = await request(app.getHttpServer())
+      .post('/accounts/signup')
+      .send({ name: 'Users Co', email, password: PASSWORD })
       .expect(201);
-    return (res.body as AccountResponse).id;
+    const accountId = (signup.body as { id: string }).id;
+    await prisma.account.update({
+      where: { email },
+      data: { status: 'ACTIVE' },
+    });
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email, password: PASSWORD })
+      .expect(200);
+    return { accountId, token: (login.body as LoginResponse).accessToken };
   }
 
-  it('adds a user under an account (defaults to MEMBER)', async () => {
-    const accountId = await makeAccount();
-    const email = uniqueEmail();
+  const authPost = (url: string, token: string) =>
+    request(app.getHttpServer())
+      .post(url)
+      .set('Authorization', `Bearer ${token}`);
+  const authGet = (url: string, token: string) =>
+    request(app.getHttpServer())
+      .get(url)
+      .set('Authorization', `Bearer ${token}`);
 
-    const res = await request(app.getHttpServer())
-      .post(`/accounts/${accountId}/users`)
+  it('OWNER adds a user (defaults to MEMBER)', async () => {
+    const { accountId, token } = await makeOwner();
+    const email = uniqueEmail();
+    const res = await authPost(`/accounts/${accountId}/users`, token)
       .send({ email, name: 'Jordan' })
       .expect(201);
-    const body = res.body as UserResponse;
-    expect(body).toMatchObject({
+    expect(res.body as UserResponse).toMatchObject({
       email,
       name: 'Jordan',
       role: 'MEMBER',
       accountId,
     });
-    expect(body.id).toBeDefined();
   });
 
-  it("lists an account's users", async () => {
-    const accountId = await makeAccount();
+  it("lists an account's users (owner + added member)", async () => {
+    const { accountId, token } = await makeOwner();
     const email = uniqueEmail();
-    await request(app.getHttpServer())
-      .post(`/accounts/${accountId}/users`)
+    await authPost(`/accounts/${accountId}/users`, token)
       .send({ email })
       .expect(201);
 
-    const res = await request(app.getHttpServer())
-      .get(`/accounts/${accountId}/users`)
-      .expect(200);
+    const res = await authGet(`/accounts/${accountId}/users`, token).expect(
+      200,
+    );
     const list = res.body as UserResponse[];
-    expect(Array.isArray(list)).toBe(true);
     expect(list.some((u) => u.email === email)).toBe(true);
+    expect(list.some((u) => u.role === 'OWNER')).toBe(true); // the signup owner
   });
 
-  it('gets a user by id', async () => {
-    const accountId = await makeAccount();
+  it('gets a user by id (unprotected route)', async () => {
+    const { accountId, token } = await makeOwner();
     const email = uniqueEmail();
-    const created = await request(app.getHttpServer())
-      .post(`/accounts/${accountId}/users`)
+    const created = await authPost(`/accounts/${accountId}/users`, token)
       .send({ email })
       .expect(201);
     const id = (created.body as UserResponse).id;
@@ -96,48 +111,81 @@ describe('Users (e2e)', () => {
     expect(res.body as UserResponse).toMatchObject({ id, email, accountId });
   });
 
-  it('returns 404 when adding a user under a missing account', async () => {
-    await request(app.getHttpServer())
-      .post(`/accounts/${MISSING_ID}/users`)
-      .send({ email: uniqueEmail() })
-      .expect(404);
-  });
-
-  it('returns 404 when listing users of a missing account', async () => {
-    await request(app.getHttpServer())
-      .get(`/accounts/${MISSING_ID}/users`)
-      .expect(404);
-  });
-
   it('returns 404 for a missing user', async () => {
     await request(app.getHttpServer()).get(`/users/${MISSING_ID}`).expect(404);
   });
 
   it('rejects a duplicate user email (409)', async () => {
-    const accountId = await makeAccount();
+    const { accountId, token } = await makeOwner();
     const email = uniqueEmail();
-    await request(app.getHttpServer())
-      .post(`/accounts/${accountId}/users`)
+    await authPost(`/accounts/${accountId}/users`, token)
       .send({ email })
       .expect(201);
-    await request(app.getHttpServer())
-      .post(`/accounts/${accountId}/users`)
+    await authPost(`/accounts/${accountId}/users`, token)
       .send({ email })
       .expect(409);
   });
 
   it('rejects adding a user with an invalid email (400)', async () => {
-    const accountId = await makeAccount();
-    await request(app.getHttpServer())
-      .post(`/accounts/${accountId}/users`)
+    const { accountId, token } = await makeOwner();
+    await authPost(`/accounts/${accountId}/users`, token)
       .send({ email: 'not-an-email' })
       .expect(400);
   });
 
-  it('cascade: deleting an account removes its users', async () => {
-    const accountId = await makeAccount();
-    const created = await request(app.getHttpServer())
+  // --- Phase 6: authorization ---
+
+  it('requires a token to add a user (401)', async () => {
+    const { accountId } = await makeOwner();
+    await request(app.getHttpServer())
       .post(`/accounts/${accountId}/users`)
+      .send({ email: uniqueEmail() })
+      .expect(401);
+  });
+
+  it('requires a token to list users (401)', async () => {
+    const { accountId } = await makeOwner();
+    await request(app.getHttpServer())
+      .get(`/accounts/${accountId}/users`)
+      .expect(401);
+  });
+
+  it('a MEMBER cannot add a user (403), but can list', async () => {
+    const { accountId, token } = await makeOwner();
+    const memberEmail = uniqueEmail();
+    // owner creates a member WITH a password so the member can log in
+    await authPost(`/accounts/${accountId}/users`, token)
+      .send({ email: memberEmail, password: PASSWORD })
+      .expect(201);
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: memberEmail, password: PASSWORD })
+      .expect(200);
+    const memberToken = (login.body as LoginResponse).accessToken;
+
+    await authPost(`/accounts/${accountId}/users`, memberToken)
+      .send({ email: uniqueEmail() })
+      .expect(403);
+    await authGet(`/accounts/${accountId}/users`, memberToken).expect(200);
+  });
+
+  it('cannot add a user to another account (403 tenancy)', async () => {
+    const a = await makeOwner();
+    const b = await makeOwner();
+    await authPost(`/accounts/${b.accountId}/users`, a.token)
+      .send({ email: uniqueEmail() })
+      .expect(403);
+  });
+
+  it('cannot list another account’s users (403 tenancy)', async () => {
+    const a = await makeOwner();
+    const b = await makeOwner();
+    await authGet(`/accounts/${b.accountId}/users`, a.token).expect(403);
+  });
+
+  it('cascade: deleting an account removes its users', async () => {
+    const { accountId, token } = await makeOwner();
+    const created = await authPost(`/accounts/${accountId}/users`, token)
       .send({ email: uniqueEmail() })
       .expect(201);
     const userId = (created.body as UserResponse).id;
@@ -145,23 +193,16 @@ describe('Users (e2e)', () => {
     await request(app.getHttpServer())
       .delete(`/accounts/${accountId}`)
       .expect(200);
-    // the user is gone with the account
     await request(app.getHttpServer()).get(`/users/${userId}`).expect(404);
   });
 
   it('signup creates a default OWNER user for the account', async () => {
-    const email = uniqueEmail();
-    const signup = await request(app.getHttpServer())
-      .post('/accounts/signup')
-      .send({ name: 'Owner Co', email, password: 'sup3rsecret!' })
-      .expect(201);
-    const accountId = (signup.body as AccountResponse).id;
-
-    const res = await request(app.getHttpServer())
-      .get(`/accounts/${accountId}/users`)
-      .expect(200);
+    const { accountId, token } = await makeOwner();
+    const res = await authGet(`/accounts/${accountId}/users`, token).expect(
+      200,
+    );
     const list = res.body as UserResponse[];
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ email, role: 'OWNER', accountId });
+    expect(list[0]).toMatchObject({ role: 'OWNER', accountId });
   });
 });

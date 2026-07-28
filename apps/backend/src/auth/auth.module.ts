@@ -5,6 +5,8 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { RolesGuard } from './roles.guard';
+import { AccountMembershipGuard } from './account-membership.guard';
 
 @Module({
   imports: [
@@ -18,6 +20,8 @@ import { JwtAuthGuard } from './jwt-auth.guard';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard],
+  providers: [AuthService, JwtAuthGuard, RolesGuard, AccountMembershipGuard],
+  // Export the guards + JwtModule so other modules (e.g. Users) can use them.
+  exports: [JwtModule, JwtAuthGuard, RolesGuard, AccountMembershipGuard],
 })
 export class AuthModule {}

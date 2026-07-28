@@ -108,10 +108,18 @@ describe('Auth (e2e)', () => {
     const account = await prisma.account.findUnique({
       where: { email: ownerEmail },
     });
+    // owner logs in to get a token (adding users now requires OWNER auth)
+    const ownerLogin = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: ownerEmail, password: PASSWORD })
+      .expect(200);
+    const ownerToken = (ownerLogin.body as LoginResponse).accessToken;
+
     // add a member WITHOUT a password under the (verified) account
     const memberEmail = uniqueEmail();
     await request(app.getHttpServer())
       .post(`/accounts/${account!.id}/users`)
+      .set('Authorization', `Bearer ${ownerToken}`)
       .send({ email: memberEmail })
       .expect(201);
 
