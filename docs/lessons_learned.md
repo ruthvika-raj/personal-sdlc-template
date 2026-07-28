@@ -2,6 +2,14 @@
 
 Newest entries at the top.
 
+## 2026-07-27 — Phase 7: Auth hardening (refresh tokens)
+
+- **A test caught a subtle real bug.** Two refresh tokens signed in the same second were byte-identical (`{sub}` + `iat` + secret), so rotation silently no-op'd. The "reuse old token → 401" test failed and exposed it; a random `jti` fixed it. Without that test, rotation would have looked fine and been broken.
+- **Pick the hash for the job.** Passwords use salted bcrypt (never compared by equality); refresh tokens use deterministic SHA-256 so we *can* compare/rotate. Same word, "hash," opposite requirements.
+- **Rotation + a stored hash = revocability.** Because the server remembers only the *current* refresh hash, logout (clear it) and reuse-detection (mismatch → 401) both fall out naturally.
+- **Separate secrets separate concerns.** Signing refresh tokens with a different secret means an access token can't be replayed at `/auth/refresh` — proven with a dedicated test.
+- **Short access + long refresh is a deliberate trade.** Logout revokes the refresh token immediately, but an already-issued access token stays valid until it expires (15m). That's the accepted cost of stateless access tokens.
+
 ## 2026-07-27 — Phase 6: Authorization (RBAC)
 
 - **Authentication ≠ authorization.** Phase 5 proved *who you are*; Phase 6 decides *what you may do*. Two separate guards make the distinction concrete: one verifies the token, others check role and tenancy.
