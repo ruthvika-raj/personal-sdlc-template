@@ -2,6 +2,15 @@
 
 Newest entries at the top.
 
+## 2026-07-27 — Phase 6: Authorization (RBAC)
+
+- **Authentication ≠ authorization.** Phase 5 proved *who you are*; Phase 6 decides *what you may do*. Two separate guards make the distinction concrete: one verifies the token, others check role and tenancy.
+- **Guards compose, and order matters.** `JwtAuthGuard` must run first (it populates `req.user`); tenancy and role guards depend on that. NestJS runs `@UseGuards(a, b, c)` in order.
+- **Tenancy changes error semantics.** Once "you can only touch your own account" is enforced, a request for someone else's (or a non-existent) account returns 403, not 404 — you must not reveal whether other tenants exist. The old 404 path became unreachable on those routes.
+- **Reusable machinery beats per-route logic.** A `@Roles()` decorator + guards mean protecting the next endpoint is one line, and the authorization rules live in one place, not scattered in controllers.
+- **Sharing providers across modules is explicit.** Guards used by `UsersController` had to be *exported* from `AuthModule` (with `JwtModule`) and that module *imported* by `UsersModule` — DI doesn't leak across module boundaries by default.
+- **A clean audit needs no invented test.** Coverage was already strong; the honest outcome was PASS with no changes, not a ritual test.
+
 ## 2026-07-25 — Phase 5: Authentication (JWT)
 
 - **Order of checks is a security decision.** Validating credentials *before* the verified-status check means a wrong password can't reveal whether an account exists. The 401 stays generic; the 403 only appears once creds are proven.
