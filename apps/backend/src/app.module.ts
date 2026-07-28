@@ -9,6 +9,7 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { JobsModule } from './jobs/jobs.module';
 import { CandidatesModule } from './candidates/candidates.module';
+import { ApplicationsModule } from './applications/applications.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { CandidatesModule } from './candidates/candidates.module';
     AuthModule,
     JobsModule,
     CandidatesModule,
+    ApplicationsModule,
   ],
   controllers: [AppController],
   providers: [

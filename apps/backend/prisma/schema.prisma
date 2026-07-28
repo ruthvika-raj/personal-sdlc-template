@@ -53,6 +53,7 @@ model User {
   createdAt    DateTime @default(now())
   createdJobs  Job[]
   createdCandidates Candidate[]
+  addedApplications Application[]
 }
 
 // The status lifecycle of a job posting.
@@ -74,6 +75,7 @@ model Job {
   createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  applications Application[]
 }
 
 // A candidate profile owned by an Account. Same email may exist in different
@@ -91,6 +93,35 @@ model Candidate {
   createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  applications Application[]
 
   @@unique([accountId, email])
+}
+
+// Where a candidate sits in a job's hiring pipeline.
+enum ApplicationStage {
+  APPLIED
+  SCREENING
+  SHORTLISTED
+  INTERVIEW
+  OFFER
+  HIRED
+  REJECTED
+}
+
+// Links a Candidate to a Job (an application), tracked by stage.
+// A candidate can be linked to a given job at most once.
+model Application {
+  id          String           @id @default(uuid())
+  jobId       String
+  job         Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidateId String
+  candidate   Candidate        @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  stage       ApplicationStage @default(APPLIED)
+  addedById   String?
+  addedBy     User?            @relation(fields: [addedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([jobId, candidateId])
 }
