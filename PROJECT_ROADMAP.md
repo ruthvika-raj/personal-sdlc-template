@@ -57,9 +57,15 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 ## ✅ Phase 9 — Login rate limiting
 - [x] Global 100/min throttle; strict caps on login (5/min) + forgot-password (3/min) → 429 (closes D-6)
 
-## ⬜ Next — small follow-ups OR pivot to the product
-- [ ] Extend RBAC guards to remaining endpoints (D-7); invite user + invite email
-- [ ] **Or begin the rATS domain:** Subscriptions/plans & billing · Jobs & hiring pipelines · Candidates · the 9 AI workflows + recommender
+## ✅ Phase 10 — Jobs foundation (product domain begins)
+- [x] Job entity (title, description, status) belonging to Account + createdBy User
+- [x] `@CurrentUser()` decorator; token-scoped, auth-required CRUD (cross-account → 404)
+- [x] Enforced status lifecycle: DRAFT → PUBLISHED → ARCHIVED (illegal → 400)
+
+## ⬜ Next — rATS domain continues
+- [ ] Jobs cont.: hiring pipelines, filters/search, pagination, analytics, AI enhancements
+- [ ] Candidates · the 9 AI workflows + recommender · Subscriptions/billing
+- [ ] Small follow-ups: D-7 (extend guards), invite user + invite email
 
 ## ⬜ Later — the rATS domain (from the PDF)
 - [ ] Subscriptions/plans & billing · Jobs & hiring pipelines · Candidates
