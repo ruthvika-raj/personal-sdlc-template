@@ -297,6 +297,29 @@ describe('Auth (e2e)', () => {
       .expect(400);
   });
 
+  it('reset-password token is single-use (second use 400)', async () => {
+    const email = await signup(true);
+    const token = await requestReset(email);
+    await request(app.getHttpServer())
+      .post('/auth/reset-password')
+      .send({ token, newPassword: 'brandNewPw123' })
+      .expect(200);
+    // the token was consumed
+    await request(app.getHttpServer())
+      .post('/auth/reset-password')
+      .send({ token, newPassword: 'anotherPw123' })
+      .expect(400);
+  });
+
+  it('reset-password rejects a too-short new password (400)', async () => {
+    const email = await signup(true);
+    const token = await requestReset(email);
+    await request(app.getHttpServer())
+      .post('/auth/reset-password')
+      .send({ token, newPassword: 'short' })
+      .expect(400);
+  });
+
   it('reset-password rejects an expired token (400)', async () => {
     const email = await signup(true);
     const token = await requestReset(email);
