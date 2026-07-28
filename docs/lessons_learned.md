@@ -2,6 +2,13 @@
 
 Newest entries at the top.
 
+## 2026-07-28 — Phase 11: Candidates
+
+- **A green suite can still be flaky.** Everything passed while writing it, but the audit's re-run (all suites together) failed 9 tests — Jest's parallel workers saturated CPU/DB. "Passes alone, fails together" points at shared-resource contention; `--runInBand` fixed it. Always run the whole suite a couple of times before trusting it.
+- **The right uniqueness is a modeling decision, not a default.** Users are globally unique, candidates are unique *per account* (composite key) — because the same person can belong to two accounts. Match the constraint to the real world.
+- **Velocity is the payoff of good structure.** This entity was mostly assembly: reuse `@CurrentUser`, `isUniqueViolation`, the tenant-scoping pattern, the DTO/validation shape. When the Nth resource is fast and boring, the foundation was worth it.
+- **Postgres arrays are first-class.** `skills String[]` maps to `text[]`; validate element-wise with `@IsString({ each: true })`. No join table needed for a simple list of scalars.
+
 ## 2026-07-28 — Phase 10: Jobs (product domain begins)
 
 - **The platform pays dividends.** The first product resource needed almost no new *auth* work — it just reused JWT guards, relations, validation, and status-enum patterns. Investing in the foundation made the feature fast.
