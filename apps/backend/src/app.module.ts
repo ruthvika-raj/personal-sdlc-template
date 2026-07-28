@@ -1,5 +1,6 @@
 import { Module, ValidationPipe } from '@nestjs/common';
-import { APP_PIPE } from '@nestjs/core';
+import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { HealthModule } from './health/health.module';
@@ -8,7 +9,15 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 
 @Module({
-  imports: [HealthModule, AccountsModule, UsersModule, AuthModule],
+  imports: [
+    // Global default: 100 requests / minute / IP (ttl in ms). Sensitive auth
+    // routes tighten this with @Throttle. Exceeding a limit → 429.
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    HealthModule,
+    AccountsModule,
+    UsersModule,
+    AuthModule,
+  ],
   controllers: [AppController],
   providers: [
     AppService,
@@ -23,6 +32,8 @@ import { AuthModule } from './auth/auth.module';
         transform: true,
       }),
     },
+    // Enforce the throttle limits on every route.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
 export class AppModule {}

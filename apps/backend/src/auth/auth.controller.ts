@@ -7,6 +7,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
@@ -19,6 +20,8 @@ import type { AuthenticatedRequest } from './auth.types';
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  // Tight cap to blunt password brute-force / credential stuffing.
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
   @Post('login')
   @HttpCode(200)
   login(@Body() dto: LoginDto) {
@@ -31,6 +34,8 @@ export class AuthController {
     return this.auth.refresh(dto.refreshToken);
   }
 
+  // Tighter cap to prevent reset-email spam / enumeration probing.
+  @Throttle({ default: { ttl: 60000, limit: 3 } })
   @Post('forgot-password')
   @HttpCode(200)
   forgotPassword(@Body() dto: ForgotPasswordDto) {

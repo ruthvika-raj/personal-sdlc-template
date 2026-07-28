@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { MailService } from './../src/mail/mail.service';
+import { ThrottlerStorage } from '@nestjs/throttler';
 import { PrismaService } from './../src/prisma/prisma.service';
 
 const uniqueEmail = () =>
@@ -32,6 +33,15 @@ describe('Auth (e2e)', () => {
       .useValue({
         sendActivation: jest.fn().mockResolvedValue(undefined),
         sendPasswordReset,
+      })
+      .overrideProvider(ThrottlerStorage)
+      .useValue({
+        increment: () => ({
+          totalHits: 0,
+          timeToExpire: 60000,
+          isBlocked: false,
+          timeToBlockExpire: 0,
+        }),
       })
       .compile();
     app = moduleRef.createNestApplication();
