@@ -62,9 +62,14 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] `@CurrentUser()` decorator; token-scoped, auth-required CRUD (cross-account → 404)
 - [x] Enforced status lifecycle: DRAFT → PUBLISHED → ARCHIVED (illegal → 400)
 
-## ⬜ Next — rATS domain continues
-- [ ] Jobs cont.: hiring pipelines, filters/search, pagination, analytics, AI enhancements
-- [ ] Candidates · the 9 AI workflows + recommender · Subscriptions/billing
+## ✅ Phase 11 — Candidates foundation
+- [x] Candidate entity (name, email, phone, headline, skills[]) belonging to Account + createdBy
+- [x] Token-scoped auth CRUD incl hard delete; per-account-unique email (composite @@unique; dup → 409)
+
+## ⬜ Next — toward the AI workflows
+- [ ] **Job ↔ Candidate linking** (applications / pipeline) — connects the two entities
+- [ ] **First AI workflow** (e.g. Create Job → AI Assist, or candidate AI scoring) — LLM integration
+- [ ] Jobs cont.: pipelines, filters/search, pagination · Subscriptions/billing
 - [ ] Small follow-ups: D-7 (extend guards), invite user + invite email
 
 ## ⬜ Later — the rATS domain (from the PDF)
