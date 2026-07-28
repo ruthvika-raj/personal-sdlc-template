@@ -132,6 +132,17 @@ describe('Jobs (e2e)', () => {
     await get(`/jobs/${MISSING_ID}`, token).expect(404);
   });
 
+  it('cannot mutate another account’s job (404)', async () => {
+    const a = await makeOwner();
+    const b = await makeOwner();
+    const job = await createJob(a.token);
+    // B may not update or publish A's job
+    await patch(`/jobs/${job.id}`, b.token)
+      .send({ title: 'Hijacked' })
+      .expect(404);
+    await post(`/jobs/${job.id}/publish`, b.token).expect(404);
+  });
+
   it('updates a job', async () => {
     const { token } = await makeOwner();
     const job = await createJob(token);
