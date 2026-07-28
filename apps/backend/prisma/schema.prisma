@@ -29,6 +29,7 @@ model Account {
   createdAt                  DateTime      @default(now())
   users                      User[]
   jobs                       Job[]
+  candidates                 Candidate[]
 }
 
 // A role within an account (not enforced yet — RBAC comes later).
@@ -51,6 +52,7 @@ model User {
   account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   createdJobs  Job[]
+  createdCandidates Candidate[]
 }
 
 // The status lifecycle of a job posting.
@@ -72,4 +74,23 @@ model Job {
   createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+
+// A candidate profile owned by an Account. Same email may exist in different
+// accounts, but is unique within one account.
+model Candidate {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  phone       String?
+  headline    String?
+  skills      String[] @default([])
+  accountId   String
+  account     Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([accountId, email])
 }
