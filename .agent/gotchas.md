@@ -77,6 +77,15 @@ Failure patterns seen in this project, with the "Tell" that signals each.
 - **Tell:** `Type 'string' is not assignable to type 'number | StringValue | undefined'` on `signOptions.expiresIn`.
 - **Fix:** pass seconds as a number (`Number(process.env.JWT_EXPIRES_IN_SECONDS ?? 3600)`) instead of a string like `'1h'`.
 
+### Two JWTs signed in the same second are identical
+- **Tell:** refresh-token rotation "works" but the new token equals the old one; reuse isn't rejected.
+- **Cause:** identical payload (`{sub}`) + same `iat` (second precision) + same secret → identical signature.
+- **Fix:** add a unique claim per token, e.g. `jti: randomUUID()`.
+
+### Non-exported return type breaks the build (TS4053)
+- **Tell:** `Return type of public method ... has or is using name 'X' ... but cannot be named`.
+- **Fix:** `export` the interface/type used as a service method's return type (the controller re-exposes it).
+
 ## Prisma 7 (migrations)
 
 ### `migrate dev` requires a TTY (fails in non-interactive shells/agents)

@@ -46,9 +46,14 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] Protected user-management pair: add-user (OWNER + own account), list-users (any member + own account)
 - [ ] Extend guards to remaining endpoints (follow-up, see D-7)
 
-## ⬜ Phase 7 — Auth hardening — next
-- [ ] Refresh tokens, login rate limiting, password reset (D-6)
-- [ ] Invite user + invite email; user update/deactivate
+## ✅ Phase 7 — Auth hardening (refresh tokens)
+- [x] Short access token (15m) + long refresh token (7d) with rotation
+- [x] `POST /auth/refresh` (rotate; reuse/invalid → 401), `POST /auth/logout` (revoke)
+- [ ] Login rate limiting + password reset (remaining D-6 — Phase 8)
+
+## ⬜ Phase 8 — Auth hardening cont. / remaining follow-ups — next
+- [ ] Login rate limiting (@nestjs/throttler); password reset flow
+- [ ] Extend RBAC guards to remaining endpoints (D-7); invite user + invite email
 
 ## ⬜ Later — the rATS domain (from the PDF)
 - [ ] Subscriptions/plans & billing · Jobs & hiring pipelines · Candidates
