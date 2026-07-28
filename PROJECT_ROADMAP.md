@@ -41,9 +41,19 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] `POST /auth/login` → JWT (@nestjs/jwt); 401 generic bad creds, 403 if unverified
 - [x] `GET /auth/me` protected by a custom JwtAuthGuard; passwordHash never returned
 
-## ⬜ Phase 6 — Authorization (RBAC) — next
-- [ ] Enforce roles/permissions (OWNER vs MEMBER) via a roles guard
-- [ ] Invite user + invite email; user update/deactivate; refresh tokens & password reset (auth hardening)
+## ✅ Phase 6 — Authorization (RBAC)
+- [x] `@Roles` decorator + `RolesGuard` (role) + `AccountMembershipGuard` (tenancy)
+- [x] Protected user-management pair: add-user (OWNER + own account), list-users (any member + own account)
+- [ ] Extend guards to remaining endpoints (follow-up, see D-7)
+
+## ⬜ Phase 7 — Auth hardening — next
+- [ ] Refresh tokens, login rate limiting, password reset (D-6)
+- [ ] Invite user + invite email; user update/deactivate
+
+## ⬜ Later — the rATS domain (from the PDF)
+- [ ] Subscriptions/plans & billing · Jobs & hiring pipelines · Candidates
+- [ ] The 9 AI workflows + recommender system (retriever → ranker → business ranking)
+- [ ] Wire the existing React frontend to the real backend · observability · multi-region/sharding
 
 ## ⬜ Later phases (from the design, sequenced later)
 - [ ] User management & roles/permissions (RBAC)
