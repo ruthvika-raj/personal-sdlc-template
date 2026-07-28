@@ -54,9 +54,12 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] `POST /auth/forgot-password` (always 200, anti-enumeration) + emailed token
 - [x] `POST /auth/reset-password` (new bcrypt hash, 1h token, revokes sessions; invalid/expired → 400)
 
-## ⬜ Phase 9 — Remaining auth follow-ups — next
-- [ ] Login rate limiting (@nestjs/throttler) — rest of D-6
+## ✅ Phase 9 — Login rate limiting
+- [x] Global 100/min throttle; strict caps on login (5/min) + forgot-password (3/min) → 429 (closes D-6)
+
+## ⬜ Next — small follow-ups OR pivot to the product
 - [ ] Extend RBAC guards to remaining endpoints (D-7); invite user + invite email
+- [ ] **Or begin the rATS domain:** Subscriptions/plans & billing · Jobs & hiring pipelines · Candidates · the 9 AI workflows + recommender
 
 ## ⬜ Later — the rATS domain (from the PDF)
 - [ ] Subscriptions/plans & billing · Jobs & hiring pipelines · Candidates

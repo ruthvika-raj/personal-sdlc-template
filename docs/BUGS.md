@@ -13,7 +13,7 @@
 | D-1 | Low | Foundations | Scaffold left sample `apps/backend/src/app.controller.ts` + `app.service.ts` (`"Hello World!"`). Safe to delete once a real feature replaces them. |
 | D-4 | Low | Phase 1 | `AccountsService` has no isolated unit tests (covered indirectly by e2e). Add focused unit tests when logic grows. |
 | D-5 | Low | Phase 3 | If sending the activation email fails, the `PENDING` account already exists but no email was sent. No "resend activation" endpoint yet. Add resend (and consider transactional create+send) in a later phase. |
-| D-6 | Med | Phase 5 | Auth is learning-grade: no refresh tokens, no rate limiting on login, no password reset, and `JWT_SECRET` is a dev placeholder. Harden before any real deployment (Phase 7). |
+| D-6 | Low | Phase 5 | ~~Refresh tokens (P7)~~, ~~password reset (P8)~~, ~~rate limiting (P9)~~ all done. Remaining: `JWT_SECRET`/`JWT_REFRESH_SECRET` are dev placeholders — set real secrets before any deployment. |
 | D-7 | Med | Phase 6 | Only the user-management pair is authorization-protected. `GET /users/:id` and the Account CRUD endpoints (`POST/GET/PATCH/DELETE /accounts`) are still open — extend `@UseGuards`/`@Roles` + tenancy to them. |
 
 ## Resolved

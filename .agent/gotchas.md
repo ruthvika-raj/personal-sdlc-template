@@ -57,6 +57,12 @@ Failure patterns seen in this project, with the "Tell" that signals each.
 
 ## NestJS
 
+### Global APP_GUARD (e.g. ThrottlerGuard) can't be disabled with overrideGuard() in tests
+- **Tell:** e2e tests still get `429` even after `.overrideGuard(ThrottlerGuard).useValue({ canActivate: () => true })`.
+- **Cause:** the guard is registered as `{ provide: APP_GUARD, useClass: ThrottlerGuard }`; `overrideGuard` doesn't reach that instance.
+- **Fix:** override the throttler's storage instead — `.overrideProvider(ThrottlerStorage).useValue({ increment: () => ({ totalHits: 0, timeToExpire: 60000, isBlocked: false, timeToBlockExpire: 0 }) })`. Test real throttling in a dedicated suite that doesn't override it.
+- **Note:** throttler v6 `ttl` is in **milliseconds**.
+
 ### Global ValidationPipe in main.ts doesn't apply in e2e tests
 - **Tell:** validation works when running the server, but e2e tests expecting `400` get `201`/`200`.
 - **Cause:** e2e tests build the app with `Test.createTestingModule().createNestApplication()`, which never runs `main.ts` — so `app.useGlobalPipes(...)` there is skipped.
