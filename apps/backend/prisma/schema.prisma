@@ -28,6 +28,7 @@ model Account {
   verificationTokenExpiresAt DateTime?
   createdAt                  DateTime      @default(now())
   users                      User[]
+  jobs                       Job[]
 }
 
 // A role within an account (not enforced yet — RBAC comes later).
@@ -49,4 +50,26 @@ model User {
   accountId           String
   account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
+  createdJobs  Job[]
+}
+
+// The status lifecycle of a job posting.
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// A job posting owned by an Account, created by a User.
+model Job {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  status      JobStatus @default(DRAFT)
+  accountId   String
+  account     Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  createdById String?
+  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }

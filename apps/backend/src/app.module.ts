@@ -7,6 +7,7 @@ import { HealthModule } from './health/health.module';
 import { AccountsModule } from './accounts/accounts.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
+import { JobsModule } from './jobs/jobs.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { AuthModule } from './auth/auth.module';
     AccountsModule,
     UsersModule,
     AuthModule,
+    JobsModule,
   ],
   controllers: [AppController],
   providers: [
