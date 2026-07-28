@@ -2,6 +2,14 @@
 
 Newest entries at the top.
 
+## 2026-07-27 — Phase 8: Password reset
+
+- **Consolidation beats novelty.** This whole flow reused four earlier patterns (token+email, bcrypt, session revocation, deterministic hashing). Building something real from parts you already understand cements them far better than piling on new concepts.
+- **Sometimes secure means telling the user less.** `forgot-password` returns 200 for *any* email so attackers can't enumerate accounts. The "unhelpful" response is the correct one.
+- **Store the token hashed, even for short-lived tokens.** The reset token lives as SHA-256 in the DB (stricter than Phase 3's raw verification token), so a database leak doesn't hand out working reset links.
+- **Single-use is a property to test, not assume.** Clearing the token on success makes it single-use; an explicit "reuse → 400" test proves it rather than trusting the code reads that way.
+- **Reset should nuke sessions.** Changing the password clears `refreshTokenHash` too — a compromised account's existing sessions die on reset.
+
 ## 2026-07-27 — Phase 7: Auth hardening (refresh tokens)
 
 - **A test caught a subtle real bug.** Two refresh tokens signed in the same second were byte-identical (`{sub}` + `iat` + secret), so rotation silently no-op'd. The "reuse old token → 401" test failed and exposed it; a random `jti` fixed it. Without that test, rotation would have looked fine and been broken.
