@@ -66,10 +66,14 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] Candidate entity (name, email, phone, headline, skills[]) belonging to Account + createdBy
 - [x] Token-scoped auth CRUD incl hard delete; per-account-unique email (composite @@unique; dup → 409)
 
-## ⬜ Next — toward the AI workflows
-- [ ] **Job ↔ Candidate linking** (applications / pipeline) — connects the two entities
-- [ ] **First AI workflow** (e.g. Create Job → AI Assist, or candidate AI scoring) — LLM integration
-- [ ] Jobs cont.: pipelines, filters/search, pagination · Subscriptions/billing
+## ✅ Phase 12 — Job ↔ Candidate linking (applications)
+- [x] `Application` join (job + candidate + stage) with `@@unique([jobId, candidateId])`
+- [x] Cross-entity tenancy (both must be caller's account); add/list/move-stage/unlink; free-form stages
+
+## ⬜ Next — the AI layer (original goal)
+- [ ] **First AI workflow** (Claude/LLM): e.g. Create Job → AI Assist (generate JD), or candidate AI scoring vs a job
+- [ ] Later AI: embeddings + PgVector recommender (retriever → ranker → business ranking)
+- [ ] Jobs/pipelines cont., filters/search/pagination · Subscriptions/billing
 - [ ] Small follow-ups: D-7 (extend guards), invite user + invite email
 
 ## ⬜ Later — the rATS domain (from the PDF)
