@@ -201,6 +201,16 @@ describe('Auth (e2e)', () => {
       .expect(401);
   });
 
+  it('rejects an access token used as a refresh token (401)', async () => {
+    const email = await signup(true);
+    const { accessToken } = await loginTokens(email);
+    // access token is signed with a different secret → refresh must reject it
+    await request(app.getHttpServer())
+      .post('/auth/refresh')
+      .send({ refreshToken: accessToken })
+      .expect(401);
+  });
+
   it('logout revokes the refresh token (later refresh is 401)', async () => {
     const email = await signup(true);
     const { accessToken, refreshToken } = await loginTokens(email);
