@@ -8,7 +8,7 @@
 
 **Product:** HireQ / rATS — an enterprise-grade, multi-tenant B2B **AI-powered Applicant Tracking System (ATS)** for HR teams and hiring agencies.
 
-**Reference design:** `rATS_system/rATS_system.pdf` (product flows + tech stack + 9 AI workflows) and `rATS_system/RecSys_Architecture.pdf` (candidate recommender architecture). Treat these as the north star, but they were written long ago — revisit assumptions as we go.
+**Reference design:** `rATS_system/hireq.pdf` (product flows + tech stack + 9 AI workflows) and `rATS_system/RecSys_Architecture.pdf` (candidate recommender architecture). Treat these as the north star, but they were written long ago — revisit assumptions as we go.
 
 **Target tech stack (from design):** NestJS microservices, React, Postgres + PgVector, Redis, BullMQ (→ Kafka later), OpenSearch, Prometheus/Grafana, Tempo/Loki.
 

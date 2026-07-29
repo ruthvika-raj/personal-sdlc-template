@@ -70,28 +70,38 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] `Application` join (job + candidate + stage) with `@@unique([jobId, candidateId])`
 - [x] Cross-entity tenancy (both must be caller's account); add/list/move-stage/unlink; free-form stages
 
-## ⬜ Next — the AI layer (original goal)
-- [ ] **First AI workflow** (Claude/LLM): e.g. Create Job → AI Assist (generate JD), or candidate AI scoring vs a job
+## ✅ Phase 13 — AI layer begins: AI Assist (generate a job description)
+- [x] `AI_PROVIDER` port + `AiProvider` interface — the seam every later AI flow reuses
+- [x] `POST /jobs/:jobId/ai/description { goal? }` → `{ enhancedDescription, keywords[] }` (a
+      suggestion; never written to the Job — accepting it is `PATCH /jobs/:id`)
+- [x] Google Gemini (`@google/genai`, `gemini-3.6-flash`) with structured JSON output
+      — *note: the roadmap originally said "Claude/LLM"; Gemini was chosen to match the mock
+      frontend and keep one provider across the stack (see `.agent/decisions.log`)*
+- [x] Deterministic fake provider in every e2e test → suite runs offline, free, no key
+- [x] Deliberate failure mapping: 503 unavailable/unconfigured · 502 malformed model reply ·
+      404 cross-account · 400 bad goal · 401 no token; app still boots with no key
+- [ ] Live call with a real key — **blocked**: `rATS_system/.env.local` holds the literal
+      `PLACEHOLDER_API_KEY`, so a real key from aistudio.google.com is still needed
+
+## ⬜ Next — the AI layer, continued
+- [ ] Persist AI output + credit tracking/limits (the PDF's "Credit Tracking and limits")
+- [ ] More AI flows: candidate ↔ job match scoring, candidate summary (pros/cons/risks)
 - [ ] Later AI: embeddings + PgVector recommender (retriever → ranker → business ranking)
+- [ ] Async generation via BullMQ once calls get slow enough to warrant a queue
 - [ ] Jobs/pipelines cont., filters/search/pagination · Subscriptions/billing
 - [ ] Small follow-ups: D-7 (extend guards), invite user + invite email
 
-## ⬜ Later — the rATS domain (from the PDF)
-- [ ] Subscriptions/plans & billing · Jobs & hiring pipelines · Candidates
-- [ ] The 9 AI workflows + recommender system
+## ⬜ Later — the rest of the rATS domain (from the PDF)
 
-## ⬜ Later — the rATS domain (from the PDF)
-- [ ] Subscriptions/plans & billing · Jobs & hiring pipelines · Candidates
-- [ ] The 9 AI workflows + recommender system (retriever → ranker → business ranking)
-- [ ] Wire the existing React frontend to the real backend · observability · multi-region/sharding
+*(Consolidated 2026-07-29: this was two near-identical lists that still included
+User management and RBAC, both finished back in Phases 4 and 6.)*
 
-## ⬜ Later phases (from the design, sequenced later)
-- [ ] User management & roles/permissions (RBAC)
-- [ ] Subscription (SKUs/plans) & billing
-- [ ] Jobs management + hiring pipelines
-- [ ] Candidates, AI scoring & embeddings (PgVector)
-- [ ] The 9 AI workflows + recommender system (retriever → ranker → business ranking)
-- [ ] Calendar/meetings, data & job-portal connectors
-- [ ] Additional microservices (workers, AI gateway, notifications, …)
+- [ ] Subscriptions (SKUs/plans), billing & payment gateway; plan → feature/limit mapping
+- [ ] Hiring pipelines: customisable phases, templates, kanban screening/hiring stages
+- [ ] Remaining AI flows + the recommender (retriever → ranker → business ranking, PgVector)
+- [ ] Candidate central store (public sourcing) + universal candidate search
+- [ ] Calendar/meetings, AI slot suggestions; data & job-portal connectors
+- [ ] Agency flows: company contracts, shared jobs, invoices; department/company namespacing
+- [ ] Split into further microservices (workers, notifications, search, billing …)
 - [ ] Wire the existing React frontend to the real backend
-- [ ] Observability, multi-tenancy, sharding, deployment/CI-CD
+- [ ] Observability (Prometheus/Grafana, Tempo/Loki), sharding, multi-region, CI/CD
