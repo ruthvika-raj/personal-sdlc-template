@@ -8,5 +8,7 @@ import { AuthModule } from '../auth/auth.module';
   imports: [PrismaModule, AuthModule],
   controllers: [JobsController],
   providers: [JobsService],
+  // AiModule reuses findOne() so job tenancy is enforced in exactly one place.
+  exports: [JobsService],
 })
 export class JobsModule {}
