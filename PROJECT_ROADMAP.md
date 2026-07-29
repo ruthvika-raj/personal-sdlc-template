@@ -1,7 +1,7 @@
 # Project Roadmap — rATS / HireQ
 
 An enterprise B2B AI Applicant Tracking System, built in small vertical slices.
-Design north star: `rATS_system/rATS_system.pdf` + `RecSys_Architecture.pdf`.
+Design north star: `rATS_system/hireq.pdf` + `RecSys_Architecture.pdf`.
 
 Legend: ✅ done · 🚧 in progress · ⬜ not started
 
@@ -86,13 +86,31 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
       Job row stayed untouched, confirming suggestion-not-auto-save against the DB; the model
       invented no salary/location/benefits
 
+## ✅ Phase 14 — AI match scoring (candidate ↔ job)
+- [x] `scoreCandidate()` added as a **second method on the existing `AiProvider` port** — no new
+      module, no new DI wiring, which is the evidence Phase 13's abstraction was worth building
+- [x] `Application.aiScore / aiReasoning / aiScoredAt / aiModel` (all nullable → additive
+      migration, no backfill); `aiModel` keeps old scores interpretable when model ids drift
+- [x] `POST /jobs/:jobId/candidates/:candidateId/score` — re-scoring overwrites and refreshes
+      `aiScoredAt`; scores surface on `GET /jobs/:jobId/candidates`, making it a ranked shortlist
+- [x] Score validated at **runtime** as an integer 0–100 (`150`, `-5`, `82.5`, `"high"` all → 502),
+      checked *before* the write so a bad reply can't overwrite a good score
+- [x] **Deliberate PDF divergence:** scoring is explicit, not automatic on link — auto-scoring
+      would turn a ~50ms write into a multi-second one that fails when Gemini is down. The PDF's
+      auto-behaviour needs BullMQ underneath it first (see `.agent/decisions.log`)
+- [x] **Live verified — the scores actually discriminate:** strong fit **96**, partial fit **20**,
+      unrelated fit **0** on the same job, with reasoning naming the specific gaps. This was the
+      real risk: a prompt that clustered everything around 75 would have been decorative
+
 ## ⬜ Next — the AI layer, continued
-- [ ] Persist AI output + credit tracking/limits (the PDF's "Credit Tracking and limits")
-- [ ] More AI flows: candidate ↔ job match scoring, candidate summary (pros/cons/risks)
+- [ ] Credit tracking/limits (the PDF's "Credit Tracking and limits") — now more relevant, since
+      each scored candidate is a paid API call
+- [ ] Rank/sort/filter a job's pipeline by `aiScore`; bulk-score a whole pipeline
+- [ ] More AI flows: candidate summary (pros/cons/risks), AI suggested actions
 - [ ] Later AI: embeddings + PgVector recommender (retriever → ranker → business ranking)
-- [ ] Async generation via BullMQ — measured **~8.5s per call** on 2026-07-29, held synchronously
-      on a Node handler. Fine for one user clicking a button; the trigger to queue it is the first
-      bulk operation (e.g. "score 200 candidates")
+- [ ] Async generation via BullMQ — measured **~3-8.5s per call** on 2026-07-29, with one 112s
+      outlier on a cold first call, all held synchronously on a Node handler. Fine for one user
+      clicking a button; bulk-scoring a pipeline is the trigger to queue it
 - [ ] Jobs/pipelines cont., filters/search/pagination · Subscriptions/billing
 - [ ] Small follow-ups: D-7 (extend guards), invite user + invite email
 

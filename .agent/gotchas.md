@@ -116,3 +116,16 @@ Failure patterns seen in this project, with the "Tell" that signals each.
 
 ---
 Last updated: 2026-07-25
+
+### `prisma migrate diff` flag renamed (Prisma 7): `--to-schema`, not `--to-schema-datamodel`
+- **Tell:** `` `--to-schema-datamodel` was removed. Please use `--[from/to]-schema` instead. `` — and if you redirected stdout to a file, you get a **silently empty** `migration.sql`.
+- **Fix:** `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script > .../migration.sql`
+- **Watch out:** an empty `migration.sql` left behind by a failed attempt makes `rmdir` fail (dir not empty), so the empty migration gets applied as a no-op. Clean up both sides: `rm -rf` the directory **and** `DELETE FROM _prisma_migrations WHERE migration_name='...'`.
+
+### Widening a port interface breaks every existing implementor — including test fakes
+- **Tell:** after adding a method to `AiProvider`, `test/ai.e2e-spec.ts` fails to compile.
+- **Fix:** expected, not a bug. Add the new member to each fake. Cheap because there is one fake per suite; it is the cost of the abstraction and worth paying.
+
+### `npm run lint` (with `--fix`) while Jest is starting causes phantom test failures
+- **Tell:** one unrelated test fails once, then passes on a clean re-run.
+- **Fix:** don't overlap them. `lint --fix` rewrites spec files on disk while ts-jest is reading them.
