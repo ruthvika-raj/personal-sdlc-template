@@ -80,14 +80,19 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 - [x] Deterministic fake provider in every e2e test → suite runs offline, free, no key
 - [x] Deliberate failure mapping: 503 unavailable/unconfigured · 502 malformed model reply ·
       404 cross-account · 400 bad goal · 401 no token; app still boots with no key
-- [ ] Live call with a real key — **blocked**: `rATS_system/.env.local` holds the literal
-      `PLACEHOLDER_API_KEY`, so a real key from aistudio.google.com is still needed
+- [x] **Live call verified against the real Gemini API** (2026-07-29): 201 in ~8.5s; a scrappy
+      one-line brief became a full description + 7 extracted keywords; schema held; the `goal`
+      demonstrably steers register (980 chars "compelling/inclusive" vs 446 "short/blunt"); the
+      Job row stayed untouched, confirming suggestion-not-auto-save against the DB; the model
+      invented no salary/location/benefits
 
 ## ⬜ Next — the AI layer, continued
 - [ ] Persist AI output + credit tracking/limits (the PDF's "Credit Tracking and limits")
 - [ ] More AI flows: candidate ↔ job match scoring, candidate summary (pros/cons/risks)
 - [ ] Later AI: embeddings + PgVector recommender (retriever → ranker → business ranking)
-- [ ] Async generation via BullMQ once calls get slow enough to warrant a queue
+- [ ] Async generation via BullMQ — measured **~8.5s per call** on 2026-07-29, held synchronously
+      on a Node handler. Fine for one user clicking a button; the trigger to queue it is the first
+      bulk operation (e.g. "score 200 candidates")
 - [ ] Jobs/pipelines cont., filters/search/pagination · Subscriptions/billing
 - [ ] Small follow-ups: D-7 (extend guards), invite user + invite email
 
