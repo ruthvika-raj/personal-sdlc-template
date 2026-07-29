@@ -8,5 +8,8 @@ import { AuthModule } from '../auth/auth.module';
   imports: [PrismaModule, AuthModule],
   controllers: [ApplicationsController],
   providers: [ApplicationsService],
+  // AiModule reuses findScorableApplication() so the cross-entity tenancy rule
+  // lives in exactly one place.
+  exports: [ApplicationsService],
 })
 export class ApplicationsModule {}

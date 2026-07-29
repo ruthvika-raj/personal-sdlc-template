@@ -64,6 +64,24 @@ export class ApplicationsService {
     return this.prisma.application.delete({ where: { id: application.id } });
   }
 
+  // Like findApplication, but eager-loads the job and candidate that AI
+  // scoring needs to build its prompt. Same tenancy rule: the pair must be
+  // linked and the job must belong to the caller's account, else 404.
+  async findScorableApplication(
+    user: AuthPayload,
+    jobId: string,
+    candidateId: string,
+  ) {
+    const application = await this.prisma.application.findFirst({
+      where: { jobId, candidateId, job: { accountId: user.accountId } },
+      include: { job: true, candidate: true },
+    });
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+    return application;
+  }
+
   private async assertJobInAccount(user: AuthPayload, jobId: string) {
     const job = await this.prisma.job.findFirst({
       where: { id: jobId, accountId: user.accountId },

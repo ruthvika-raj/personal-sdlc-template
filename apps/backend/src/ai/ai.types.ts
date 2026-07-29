@@ -20,10 +20,47 @@ export interface JobDescriptionSuggestion {
   keywords: string[];
 }
 
+export interface CandidateScoreInput {
+  jobTitle: string;
+  jobDescription: string | null;
+  candidateName: string;
+  candidateHeadline: string | null;
+  candidateSkills: string[];
+}
+
+export interface CandidateScore {
+  score: number; // integer 0-100
+  reasoning: string;
+}
+
 export interface AiProvider {
+  // Which model this provider speaks to. Persisted alongside AI output so a
+  // stored result stays interpretable after the model id changes.
+  readonly modelId: string;
+
   generateJobDescription(
     input: JobDescriptionInput,
   ): Promise<JobDescriptionSuggestion>;
+
+  scoreCandidate(input: CandidateScoreInput): Promise<CandidateScore>;
+}
+
+// `score: 150` and `score: 82.5` both type-check as `number`, so the range and
+// integer-ness have to be checked at runtime or garbage reaches the database.
+export const MIN_SCORE = 0;
+export const MAX_SCORE = 100;
+
+export function isCandidateScore(value: unknown): value is CandidateScore {
+  if (typeof value !== 'object' || value === null) return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.score === 'number' &&
+    Number.isInteger(candidate.score) &&
+    candidate.score >= MIN_SCORE &&
+    candidate.score <= MAX_SCORE &&
+    typeof candidate.reasoning === 'string' &&
+    candidate.reasoning.trim().length > 0
+  );
 }
 
 // Thrown when the model replies with something we cannot use (unparseable, or

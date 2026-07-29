@@ -120,6 +120,16 @@ model Application {
   stage       ApplicationStage @default(APPLIED)
   addedById   String?
   addedBy     User?            @relation(fields: [addedById], references: [id], onDelete: SetNull)
+
+  // AI match score for this candidate↔job pair (Phase 14). All nullable: a
+  // score is optional and only exists once someone asks for one.
+  // aiModel records WHICH model produced the score, so old scores stay
+  // interpretable after a model id changes (it already went stale once).
+  aiScore     Int?
+  aiReasoning String?
+  aiScoredAt  DateTime?
+  aiModel     String?
+
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 

@@ -5,9 +5,11 @@ import { GeminiProvider } from './gemini.provider';
 import { AI_PROVIDER } from './ai.types';
 import { JobsModule } from '../jobs/jobs.module';
 import { AuthModule } from '../auth/auth.module';
+import { PrismaModule } from '../prisma/prisma.module';
+import { ApplicationsModule } from '../applications/applications.module';
 
 @Module({
-  imports: [JobsModule, AuthModule],
+  imports: [JobsModule, AuthModule, PrismaModule, ApplicationsModule],
   controllers: [AiController],
   providers: [
     AiService,

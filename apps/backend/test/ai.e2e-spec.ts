@@ -34,6 +34,7 @@ const MISSING_ID = '00000000-0000-0000-0000-000000000000';
  * No test touches the network, needs an API key, or costs money.
  */
 class FakeAiProvider implements AiProvider {
+  readonly modelId = 'fake-model-v1';
   calls: JobDescriptionInput[] = [];
   impl: (input: JobDescriptionInput) => Promise<unknown> = () =>
     Promise.resolve({
@@ -47,6 +48,11 @@ class FakeAiProvider implements AiProvider {
       enhancedDescription: string;
       keywords: string[];
     }>;
+  }
+
+  // Phase 14 widened the port; this suite doesn't exercise scoring.
+  scoreCandidate() {
+    return Promise.resolve({ score: 50, reasoning: 'unused here' });
   }
 }
 
