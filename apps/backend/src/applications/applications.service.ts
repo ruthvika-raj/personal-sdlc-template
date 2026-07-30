@@ -8,6 +8,8 @@ import { isUniqueViolation } from '../prisma/prisma-errors';
 import { AuthPayload } from '../auth/auth.types';
 import { AddCandidateDto } from './dto/add-candidate.dto';
 import { MoveStageDto } from './dto/move-stage.dto';
+import { ListApplicationsDto } from './dto/list-applications.dto';
+import type { Prisma } from '../../generated/prisma/client';
 
 // Links candidates to jobs. Everything is scoped to the caller's account:
 // the job (and, when linking, the candidate) must belong to it.
@@ -36,13 +38,49 @@ export class ApplicationsService {
     }
   }
 
-  async list(user: AuthPayload, jobId: string) {
+  async list(user: AuthPayload, jobId: string, query: ListApplicationsDto) {
     await this.assertJobInAccount(user, jobId);
-    return this.prisma.application.findMany({
-      where: { jobId },
-      include: { candidate: true },
-      orderBy: { createdAt: 'desc' },
-    });
+
+    const where: Prisma.ApplicationWhereInput = { jobId };
+    if (query.stage) {
+      where.stage = query.stage;
+    }
+    if (query.minScore !== undefined) {
+      // gte on a nullable column also excludes NULLs, which is what we want:
+      // an unscored candidate does not meet a minimum score.
+      where.aiScore = { gte: query.minScore };
+    }
+    if (query.scored !== undefined) {
+      where.aiScore = query.scored ? { not: null } : null;
+    }
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.application.findMany({
+        where,
+        include: { candidate: true },
+        orderBy: this.buildOrderBy(query),
+        skip: query.offset,
+        take: query.limit,
+      }),
+      // Counted with the same filters but WITHOUT skip/take, so a client can
+      // render "showing 20 of 42". One transaction keeps page and total
+      // consistent if a row is added mid-request.
+      this.prisma.application.count({ where }),
+    ]);
+
+    return { data, total, limit: query.limit, offset: query.offset };
+  }
+
+  private buildOrderBy(
+    query: ListApplicationsDto,
+  ): Prisma.ApplicationOrderByWithRelationInput {
+    // aiScore is nullable and Postgres defaults to NULLS FIRST on DESC, which
+    // would rank every unscored candidate above the best-matching one. An
+    // unscored candidate is unknown, not bad — so NULLs go last either way.
+    if (query.sortBy === 'aiScore') {
+      return { aiScore: { sort: query.order, nulls: 'last' } };
+    }
+    return { [query.sortBy]: query.order };
   }
 
   async moveStage(

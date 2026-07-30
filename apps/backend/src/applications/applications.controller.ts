@@ -6,11 +6,13 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApplicationsService } from './applications.service';
 import { AddCandidateDto } from './dto/add-candidate.dto';
 import { MoveStageDto } from './dto/move-stage.dto';
+import { ListApplicationsDto } from './dto/list-applications.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthPayload } from '../auth/auth.types';
@@ -30,8 +32,12 @@ export class ApplicationsController {
   }
 
   @Get()
-  list(@CurrentUser() user: AuthPayload, @Param('jobId') jobId: string) {
-    return this.applications.list(user, jobId);
+  list(
+    @CurrentUser() user: AuthPayload,
+    @Param('jobId') jobId: string,
+    @Query() query: ListApplicationsDto,
+  ) {
+    return this.applications.list(user, jobId, query);
   }
 
   @Patch(':candidateId')

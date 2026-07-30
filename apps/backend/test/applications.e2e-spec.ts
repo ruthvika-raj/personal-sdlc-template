@@ -106,7 +106,7 @@ describe('Applications (e2e)', () => {
     const res = await auth('get', `/jobs/${jobId}/candidates`, token).expect(
       200,
     );
-    const list = res.body as AppRes[];
+    const list = (res.body as { data: AppRes[] }).data;
     expect(list.some((a) => a.candidateId === candidateId && a.candidate)).toBe(
       true,
     );
@@ -196,7 +196,7 @@ describe('Applications (e2e)', () => {
     const res = await auth('get', `/jobs/${jobId}/candidates`, token).expect(
       200,
     );
-    expect((res.body as AppRes[]).length).toBe(0);
+    expect((res.body as { data: AppRes[] }).data.length).toBe(0);
   });
 
   it("cannot list another account's job applications (404)", async () => {

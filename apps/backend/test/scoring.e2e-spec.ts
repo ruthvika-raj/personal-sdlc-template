@@ -173,8 +173,11 @@ describe('AI match scoring (e2e)', () => {
 
     await post(scoreUrl(job.id, candidate.id), token).expect(201);
 
-    const list = (await get(`/jobs/${job.id}/candidates`, token).expect(200))
-      .body as ApplicationResponse[];
+    const list = (
+      (await get(`/jobs/${job.id}/candidates`, token).expect(200)).body as {
+        data: ApplicationResponse[];
+      }
+    ).data;
     const row = list.find((a) => a.candidateId === candidate.id);
     expect(row?.aiScore).toBe(82);
     expect(row?.aiReasoning).toBe('Strong overlap on the core stack.');
@@ -281,8 +284,11 @@ describe('AI match scoring (e2e)', () => {
     ai.scoreImpl = () => Promise.reject(new Error('upstream exploded'));
     await post(scoreUrl(job.id, candidate.id), token).expect(503);
 
-    const list = (await get(`/jobs/${job.id}/candidates`, token).expect(200))
-      .body as ApplicationResponse[];
+    const list = (
+      (await get(`/jobs/${job.id}/candidates`, token).expect(200)).body as {
+        data: ApplicationResponse[];
+      }
+    ).data;
     expect(list.find((a) => a.candidateId === candidate.id)?.aiScore).toBe(82);
   });
 
