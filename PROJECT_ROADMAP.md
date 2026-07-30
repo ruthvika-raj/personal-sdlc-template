@@ -102,10 +102,29 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
       unrelated fit **0** on the same job, with reasoning naming the specific gaps. This was the
       real risk: a prompt that clustered everything around 75 would have been decorative
 
+## ✅ Phase 15 — Pipeline querying (filter, sort, paginate)
+- [x] `GET /jobs/:jobId/candidates` now takes `sortBy` (`aiScore`/`createdAt`/`stage`), `order`,
+      `stage`, `minScore`, `scored`, `limit` (default 20, max 100) and `offset` — makes Phase 14's
+      scores actually usable (before this, a 96 and a 0 sat interleaved by `createdAt`)
+- [x] **Breaking change:** response is now an envelope `{ data, total, limit, offset }`; `total`
+      respects filters but ignores paging, so a client can render "showing 20 of 42". Done now
+      because the only consumers were 4 of our own test call sites
+- [x] **Unscored candidates sort LAST in both directions** (`nulls: 'last'`) — Postgres defaults to
+      NULLS FIRST on DESC, which would rank every unscored candidate above the best match. An
+      unscored candidate is unknown, not bad
+- [x] `sortBy` is an allow-list enum, not a passthrough column name; `page + total` come from one
+      `$transaction` so they stay consistent
+- [x] First non-AI phase in three: zero model calls, zero spend. 23 new e2e tests (138 total)
+- [x] **Live verified:** ranked best-first and worst-first with unscored last both times;
+      `minScore=50` inclusive; `scored=false`; `limit=2&offset=2` paging with `total` still 5;
+      and `?sortby=aiScore` (misspelled) correctly 400s instead of being silently ignored
+
 ## ⬜ Next — the AI layer, continued
 - [ ] Credit tracking/limits (the PDF's "Credit Tracking and limits") — now more relevant, since
       each scored candidate is a paid API call
-- [ ] Rank/sort/filter a job's pipeline by `aiScore`; bulk-score a whole pipeline
+- [ ] Bulk-score a whole pipeline (the honest trigger for BullMQ; ranking now exists to make the
+      results usable)
+- [ ] Same query treatment for `GET /jobs` and `GET /candidates` (the PDF's "Paginated job list")
 - [ ] More AI flows: candidate summary (pros/cons/risks), AI suggested actions
 - [ ] Later AI: embeddings + PgVector recommender (retriever → ranker → business ranking)
 - [ ] Async generation via BullMQ — measured **~3-8.5s per call** on 2026-07-29, with one 112s

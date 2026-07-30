@@ -129,3 +129,13 @@ Last updated: 2026-07-25
 ### `npm run lint` (with `--fix`) while Jest is starting causes phantom test failures
 - **Tell:** one unrelated test fails once, then passes on a clean re-run.
 - **Fix:** don't overlap them. `lint --fix` rewrites spec files on disk while ts-jest is reading them.
+
+### Sorting a NULLABLE column: Postgres puts NULLS FIRST on DESC
+- **Tell:** `?sortBy=aiScore&order=desc` returns every *unscored* row above the highest-scoring one. Looks like the sort is broken; it isn't.
+- **Fix:** be explicit — `orderBy: { aiScore: { sort: 'desc', nulls: 'last' } }` in Prisma. Assert it in **both** directions; the ASC case usually looks fine by accident, so a one-direction test passes and hides the bug.
+- **Design note:** don't "fix" it by treating NULL as 0 — that conflates "not scored yet" with "scored badly".
+
+### Query-param DTOs: two coercion traps
+- **`?limit=20` arrives as the string `"20"`**, so `@IsInt()` rejects it. Add `@Type(() => Number)` from class-transformer (the global ValidationPipe's `transform: true` is not enough on its own).
+- **Never `@Type(() => Boolean)` for a boolean query param:** `Boolean("false") === true`, so `?scored=false` silently becomes `true`. Use an explicit `@Transform` mapping only `'true'`/`'false'`, and let anything else fall through to `@IsIn([true,false])` → 400.
+- `forbidNonWhitelisted` applies to query params too: `?sortby=x` (wrong case) is a 400, not a silently ignored param. Usually what you want — test it so it's deliberate.
