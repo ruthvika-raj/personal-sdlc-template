@@ -154,3 +154,16 @@ Last updated: 2026-07-25
 - Login is throttled to **5/min per IP** (Phase 9) — a burst of ad-hoc logins returns 429 and looks like a broken token.
 - Login returns **403, not 401**, when the account is still PENDING (Phase 5) — remember the `UPDATE "Account" SET status='ACTIVE'` step, and don't hide its output behind `>/dev/null 2>&1`.
 - Access tokens last **15 minutes** (Phase 7), so a multi-step manual test must run in one go or re-login.
+
+### Shared queue + shared mutable fake = cross-test contamination
+- **Tell:** an async/queue suite fails intermittently on an assertion about a *previous* test's data (here: "skips already-scored" occasionally saw the wrong score).
+- **Cause:** a test enqueued jobs and finished without awaiting them. Its workers were still running — and still reading the shared fake provider — when the next test mutated that fake.
+- **Fix:** every test that enqueues must await a terminal state before returning. Do **not** paper over it with `setTimeout`; poll the real status endpoint with a bounded timeout so a genuinely broken worker fails loudly instead of passing after a nap.
+
+### BullMQ keeps the process alive — `app.close()` is load-bearing in tests
+- **Tell:** `Jest did not exit one second after the test run completed` / open-handle warnings.
+- **Fix:** `await app.close()` in `afterAll`. Nest tears down queue and worker connections through lifecycle hooks, but only if the app is actually closed.
+
+### Redis 6379 is usually already taken (same story as Postgres 5432)
+- **Tell:** `Bind for 0.0.0.0:6379 failed: port is already allocated`; `lsof -nP -iTCP:6379 -sTCP:LISTEN` shows a native `redis-server`.
+- **Fix:** compose defaults to **6399** for the same reason Postgres defaults to **5544**. Override with `REDIS_PORT` if that clashes too, and keep `REDIS_PORT` in `apps/backend/.env` in sync.

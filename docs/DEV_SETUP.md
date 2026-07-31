@@ -112,6 +112,20 @@ and click the activation link → the account flips from `PENDING` to `ACTIVE`.
 
 > The e2e tests **stub the mailer** (they don't need Mailpit running), but they do need Postgres.
 
+### Queue (Redis + BullMQ) — Phase 17+
+
+Bulk AI scoring runs as background jobs on a **BullMQ** queue backed by **Redis**.
+`docker compose up -d` starts Redis alongside Postgres and Mailpit.
+
+- Redis holds the **work** (queued jobs); Postgres holds the **record** (the `ScoringBatch` row),
+  so a Redis flush or restart cannot erase the history of what was run.
+- `POST /jobs/:jobId/candidates/score-all` returns **202** immediately with a `batchId`; poll
+  `GET /jobs/:jobId/scoring-batches/:batchId` for progress.
+
+> **The e2e tests need Redis running**, not just Postgres — the bulk-scoring suite exercises a real
+> queue and a real worker. If `npm run test:e2e` fails with connection errors, check
+> `docker compose ps` shows **redis** as well as **postgres**.
+
 ---
 
 ## 5. Ports & config
@@ -119,10 +133,14 @@ and click the activation link → the account flips from `PENDING` to `ACTIVE`.
 | Service | Default port | Override |
 |---------|--------------|----------|
 | Backend (NestJS) | 3000 | — |
-| Postgres | 5432 | set `POSTGRES_PORT` in `.env` |
+| Postgres | 5432 (we use **5544**) | set `POSTGRES_PORT` in `.env` |
+| Mailpit | 1025 SMTP / 8025 web | `MAILPIT_SMTP_PORT` / `MAILPIT_UI_PORT` |
+| Redis | 6379 (we use **6399**) | set `REDIS_PORT` in `.env` |
 
-**Port already in use?** If you already run Postgres locally on 5432, Docker will
-fail to start with `Bind for 0.0.0.0:5432 failed: port is already allocated`.
-Fix: set a free port in `.env`, e.g. `POSTGRES_PORT=5544`, then `docker compose up -d` again.
+**Port already in use?** If you already run Postgres or Redis natively, Docker fails to start with
+`Bind for 0.0.0.0:<port> failed: port is already allocated`. Both have hit this on a dev machine, so
+the compose defaults are already shifted off the standard ports: Postgres on **5544** and Redis on
+**6399**. If those clash too, set `POSTGRES_PORT` / `REDIS_PORT` in `.env` and
+`docker compose up -d` again.
 
 Secrets live in `.env` (git-ignored). Never commit real credentials.

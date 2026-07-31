@@ -136,9 +136,24 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
       the balance untouched; and a genuine provider failure (server run with an invalid key)
       returned 503 with the credit refunded
 
+## ✅ Phase 17 — Bulk scoring on a queue (Redis + BullMQ)
+- [x] **Redis + BullMQ** added (the PDF's stated stack); `redis:7-alpine` in compose on **6399**
+      (6379 was taken by a native redis-server, same story as Postgres → 5544)
+- [x] `POST /jobs/:jobId/candidates/score-all` → **202 Accepted** `{ batchId, queued }`;
+      `GET /jobs/:jobId/scoring-batches/:batchId` for progress
+- [x] `ScoringBatch` in Postgres — Redis holds the **work**, Postgres holds the **record**, so a
+      flush/restart can't erase what happened. Counters use atomic `{ increment: 1 }`
+- [x] Worker concurrency 5, in-process for now (splitting it out is a *deployment* change; the
+      queue boundary is already the seam)
+- [x] Defaults to `onlyUnscored` so bulk never re-spends credits on already-scored candidates;
+      `?rescore=true` opts back in
+- [x] Per-item credit reserve reusing Phase 16; one failing candidate marks `failed` and the batch
+      carries on rather than dying
+- [x] **Live verified against real Gemini:** 4 candidates, 202 returned instantly, batch completed
+      in **4.7s** (≈34s if serial — concurrency doing its job), exactly 4 credits consumed, and the
+      ranked pipeline came back **92 / 50 / 20 / 0**
+
 ## ⬜ Next — the AI layer, continued
-- [ ] Bulk-score a whole pipeline (the honest trigger for BullMQ; ranking and quotas now both
-      exist to make it safe and useful)
 - [ ] Per-call usage log for the PDF's "AI recruiting insights" analytics (distinct from the
       enforcement counter built here)
 - [ ] Credit reset windows + plan→limit mapping — deferred deliberately to Subscriptions/billing,
