@@ -84,6 +84,7 @@ model Job {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   applications Application[]
+  scoringBatches ScoringBatch[]
 }
 
 // A candidate profile owned by an Account. Same email may exist in different
@@ -104,6 +105,30 @@ model Candidate {
   applications Application[]
 
   @@unique([accountId, email])
+}
+
+// Lifecycle of a bulk-scoring run.
+enum ScoringBatchStatus {
+  RUNNING
+  COMPLETED
+}
+
+// A bulk AI-scoring run over one job's pipeline (Phase 17).
+//
+// Redis holds the WORK (the BullMQ jobs); this row holds the RECORD. Keeping
+// progress in Postgres means a Redis flush, restart or eviction cannot erase
+// the history of what was run. Counters are bumped with Prisma's atomic
+// `{ increment: 1 }`, which is safe across concurrent workers.
+model ScoringBatch {
+  id        String             @id @default(uuid())
+  jobId     String
+  job       Job                @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  total     Int                @default(0)
+  completed Int                @default(0)
+  failed    Int                @default(0)
+  status    ScoringBatchStatus @default(RUNNING)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
 }
 
 // Where a candidate sits in a job's hiring pipeline.

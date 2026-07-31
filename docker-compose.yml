@@ -25,5 +25,21 @@ services:
       - "${MAILPIT_SMTP_PORT:-1025}:1025"
       - "${MAILPIT_UI_PORT:-8025}:8025"
 
+  # Queue backend for BullMQ (Phase 17: bulk AI scoring runs as background jobs).
+  # Redis holds the WORK; Postgres holds the RECORD of what happened.
+  # Note: the e2e suite needs this running, not just Postgres.
+  redis:
+    image: redis:7-alpine
+    container_name: rats-redis
+    # Default 6399, not 6379: a native redis-server commonly already holds 6379
+    # (same story as the native Postgres on 5432 → we use 5544).
+    ports:
+      - "${REDIS_PORT:-6399}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
 volumes:
   rats_pgdata:
