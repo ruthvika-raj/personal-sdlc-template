@@ -139,3 +139,18 @@ Last updated: 2026-07-25
 - **`?limit=20` arrives as the string `"20"`**, so `@IsInt()` rejects it. Add `@Type(() => Number)` from class-transformer (the global ValidationPipe's `transform: true` is not enough on its own).
 - **Never `@Type(() => Boolean)` for a boolean query param:** `Boolean("false") === true`, so `?scored=false` silently becomes `true`. Use an explicit `@Transform` mapping only `'true'`/`'false'`, and let anything else fall through to `@IsIn([true,false])` → 400.
 - `forbidNonWhitelisted` applies to query params too: `?sortby=x` (wrong case) is a 400, not a silently ignored param. Usually what you want — test it so it's deliberate.
+
+### Quota enforcement: read-check-increment is a race (and it is not subtle)
+- **Tell:** a limit of 5 lets far more than 5 concurrent requests through. Measured here: **13 of 15**.
+- **Fix:** make the check and the write one statement — `UPDATE "Account" SET "aiCreditsUsed" = "aiCreditsUsed" + 1 WHERE "id" = ${id} AND "aiCreditsUsed" < "aiCreditLimit"`, treating **0 affected rows** as "quota full". No separate read means no window.
+- **Why raw SQL:** Prisma's `where` compares a column to a *value*, not to another column, so `aiCreditsUsed < aiCreditLimit` is inexpressible in the query builder. Use the tagged template so inputs stay parameterised.
+- **Test it properly:** `Promise.all` over N real requests and assert exactly `limit` successes. Sequential calls pass even with the broken version — the test only has teeth if it actually races.
+
+### `PaymentRequiredException` does not exist in @nestjs/common
+- **Tell:** `TypeError: PaymentRequiredException is not a constructor` / `undefined`.
+- **Fix:** `throw new HttpException('...', HttpStatus.PAYMENT_REQUIRED)`. Nest ships named exceptions for the common statuses but not 402.
+
+### Our own guards make manual curl testing fiddly
+- Login is throttled to **5/min per IP** (Phase 9) — a burst of ad-hoc logins returns 429 and looks like a broken token.
+- Login returns **403, not 401**, when the account is still PENDING (Phase 5) — remember the `UPDATE "Account" SET status='ACTIVE'` step, and don't hide its output behind `>/dev/null 2>&1`.
+- Access tokens last **15 minutes** (Phase 7), so a multi-step manual test must run in one go or re-login.

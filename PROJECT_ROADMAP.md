@@ -119,11 +119,30 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
       `minScore=50` inclusive; `scored=false`; `limit=2&offset=2` paging with `total` still 5;
       and `?sortby=aiScore` (misspelled) correctly 400s instead of being silently ignored
 
+## ✅ Phase 16 — AI credits (usage tracking + limits)
+- [x] `Account.aiCreditsUsed` / `aiCreditLimit` (default 100); 1 credit per AI call, both
+      description generation and scoring
+- [x] **Atomic conditional UPDATE** — `SET used = used + 1 WHERE id = $1 AND used < limit`, with
+      0 affected rows meaning "full". The project's **first raw SQL**, because Prisma's `where`
+      compares a column to a *value*, not to another column
+- [x] **Reserve-then-refund:** a credit is claimed before the model call and given back on failure,
+      so a 503/502 costs the caller nothing while the atomic guard still holds
+- [x] `GET /ai/credits` → `{ used, limit, remaining }` — a quota you cannot inspect is a trap
+- [x] Exhausted → **402 Payment Required** (not 429: retrying an exhausted quota never succeeds),
+      and the provider is never invoked
+- [x] **The race test proves itself:** swapping in the naive read-check-increment made 13 of 15
+      concurrent requests pass a limit of 5. The atomic version lands exactly on 5, every time
+- [x] **Live verified:** real Gemini call spent exactly 1 credit; exhausted quota returned 402 with
+      the balance untouched; and a genuine provider failure (server run with an invalid key)
+      returned 503 with the credit refunded
+
 ## ⬜ Next — the AI layer, continued
-- [ ] Credit tracking/limits (the PDF's "Credit Tracking and limits") — now more relevant, since
-      each scored candidate is a paid API call
-- [ ] Bulk-score a whole pipeline (the honest trigger for BullMQ; ranking now exists to make the
-      results usable)
+- [ ] Bulk-score a whole pipeline (the honest trigger for BullMQ; ranking and quotas now both
+      exist to make it safe and useful)
+- [ ] Per-call usage log for the PDF's "AI recruiting insights" analytics (distinct from the
+      enforcement counter built here)
+- [ ] Credit reset windows + plan→limit mapping — deferred deliberately to Subscriptions/billing,
+      which owns the definition of a billing period
 - [ ] Same query treatment for `GET /jobs` and `GET /candidates` (the PDF's "Paginated job list")
 - [ ] More AI flows: candidate summary (pros/cons/risks), AI suggested actions
 - [ ] Later AI: embeddings + PgVector recommender (retriever → ranker → business ranking)
