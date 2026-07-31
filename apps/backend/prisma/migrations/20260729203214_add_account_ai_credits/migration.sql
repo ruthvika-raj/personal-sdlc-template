@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "Account" ADD COLUMN     "aiCreditLimit" INTEGER NOT NULL DEFAULT 100,
+ADD COLUMN     "aiCreditsUsed" INTEGER NOT NULL DEFAULT 0;
+

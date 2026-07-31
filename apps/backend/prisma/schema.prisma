@@ -26,6 +26,14 @@ model Account {
   status                     AccountStatus @default(PENDING)
   verificationToken          String?
   verificationTokenExpiresAt DateTime?
+
+  // AI usage quota (Phase 16). Enforced with a single atomic conditional
+  // UPDATE comparing these two columns, so concurrent requests cannot both
+  // pass a check-then-increment. Lifetime counter for now — reset windows are
+  // a billing concept and belong to the Subscriptions phase.
+  aiCreditsUsed              Int           @default(0)
+  aiCreditLimit              Int           @default(100)
+
   createdAt                  DateTime      @default(now())
   users                      User[]
   jobs                       Job[]

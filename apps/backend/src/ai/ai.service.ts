@@ -5,6 +5,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { AiCreditsService } from './ai-credits.service';
 import { JobsService } from '../jobs/jobs.service';
 import { AuthPayload } from '../auth/auth.types';
 import { GenerateDescriptionDto } from './dto/generate-description.dto';
@@ -29,6 +30,7 @@ export class AiService {
     private readonly jobs: JobsService,
     private readonly applications: ApplicationsService,
     private readonly prisma: PrismaService,
+    private readonly credits: AiCreditsService,
     @Inject(AI_PROVIDER) private readonly provider: AiProvider,
   ) {}
 
@@ -41,20 +43,26 @@ export class AiService {
     // nothing asking a model about it.
     const job = await this.jobs.findOne(user, jobId);
 
-    const suggestion = await this.call(`description for job ${jobId}`, () =>
-      this.provider.generateJobDescription({
-        title: job.title,
-        description: job.description,
-        goal: dto.goal?.trim() || DEFAULT_GOAL,
-      }),
+    const suggestion = await this.call(
+      user.accountId,
+      `description for job ${jobId}`,
+      async () => {
+        const raw = await this.provider.generateJobDescription({
+          title: job.title,
+          description: job.description,
+          goal: dto.goal?.trim() || DEFAULT_GOAL,
+        });
+        // Validated inside the wrapper so an unusable reply refunds the credit
+        // too — a model breaking its contract is not the caller's fault.
+        // Types are a compile-time promise; a model is a runtime stranger.
+        if (!isJobDescriptionSuggestion(raw)) {
+          throw new MalformedAiResponseError(
+            'The AI provider returned an unusable response',
+          );
+        }
+        return raw;
+      },
     );
-
-    // Types are a compile-time promise; a model is a runtime stranger.
-    if (!isJobDescriptionSuggestion(suggestion)) {
-      throw new BadGatewayException(
-        'The AI provider returned an unusable response',
-      );
-    }
 
     return {
       enhancedDescription: suggestion.enhancedDescription,
@@ -72,24 +80,27 @@ export class AiService {
     );
 
     const score = await this.call(
+      user.accountId,
       `score for job ${jobId} / candidate ${candidateId}`,
-      () =>
-        this.provider.scoreCandidate({
+      async () => {
+        const raw = await this.provider.scoreCandidate({
           jobTitle: application.job.title,
           jobDescription: application.job.description,
           candidateName: application.candidate.name,
           candidateHeadline: application.candidate.headline,
           candidateSkills: application.candidate.skills,
-        }),
+        });
+        // Bounds are checked before the write, so a bad score leaves any
+        // previous score untouched instead of overwriting it with garbage —
+        // and, inside the wrapper, also refunds the credit.
+        if (!isCandidateScore(raw)) {
+          throw new MalformedAiResponseError(
+            'The AI provider returned an invalid score',
+          );
+        }
+        return raw;
+      },
     );
-
-    // Bounds are checked here, before the write: a bad score must leave any
-    // previous score untouched rather than overwriting it with garbage.
-    if (!isCandidateScore(score)) {
-      throw new BadGatewayException(
-        'The AI provider returned an invalid score',
-      );
-    }
 
     return this.prisma.application.update({
       where: { id: application.id },
@@ -102,12 +113,23 @@ export class AiService {
     });
   }
 
-  // One place mapping provider failure to HTTP: a broken contract is 502,
-  // anything else (timeout, outage, missing key) is 503.
-  private async call<T>(what: string, run: () => Promise<T>): Promise<T> {
+  // One place for everything that wraps a model call: the credit reserve/refund
+  // and the failure→HTTP mapping. A broken contract is 502, anything else
+  // (timeout, outage, missing key) is 503.
+  //
+  // The credit is reserved BEFORE the call and refunded if it fails, so a
+  // provider outage does not cost the caller anything, while the atomic
+  // reserve still stops concurrent requests slipping past the limit.
+  private async call<T>(
+    accountId: string,
+    what: string,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    await this.credits.reserve(accountId); // throws 402 when exhausted
     try {
       return await run();
     } catch (err) {
+      await this.credits.refund(accountId);
       if (err instanceof MalformedAiResponseError) {
         throw new BadGatewayException(err.message);
       }
