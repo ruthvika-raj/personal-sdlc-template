@@ -8,6 +8,7 @@ import { ThrottlerStorage } from '@nestjs/throttler';
 import { PrismaService } from './../src/prisma/prisma.service';
 import {
   AI_PROVIDER,
+  EMBEDDING_DIMS,
   type AiProvider,
   type JobDescriptionInput,
 } from './../src/ai/ai.types';
@@ -35,6 +36,7 @@ const MISSING_ID = '00000000-0000-0000-0000-000000000000';
  */
 class FakeAiProvider implements AiProvider {
   readonly modelId = 'fake-model-v1';
+  readonly embeddingModelId = 'fake-embedding-v1';
   calls: JobDescriptionInput[] = [];
   impl: (input: JobDescriptionInput) => Promise<unknown> = () =>
     Promise.resolve({
@@ -53,6 +55,11 @@ class FakeAiProvider implements AiProvider {
   // Phase 14 widened the port; this suite doesn't exercise scoring.
   scoreCandidate() {
     return Promise.resolve({ score: 50, reasoning: 'unused here' });
+  }
+
+  // Phase 18 widened it again; this suite doesn't exercise embeddings either.
+  embed() {
+    return Promise.resolve(new Array<number>(EMBEDDING_DIMS).fill(0.01));
   }
 }
 

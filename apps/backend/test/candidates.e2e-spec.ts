@@ -6,6 +6,8 @@ import { AppModule } from './../src/app.module';
 import { MailService } from './../src/mail/mail.service';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { PrismaService } from './../src/prisma/prisma.service';
+import { AI_PROVIDER } from './../src/ai/ai.types';
+import { FakeAiProvider } from './fake-ai.provider';
 
 interface CandidateResponse {
   id: string;
@@ -40,6 +42,10 @@ describe('Candidates (e2e)', () => {
           timeToBlockExpire: 0,
         }),
       })
+      // Creating a candidate enqueues an embedding (Phase 18), so without this
+      // every candidate in this suite would trigger a real, paid API call.
+      .overrideProvider(AI_PROVIDER)
+      .useValue(new FakeAiProvider())
       .compile();
     app = moduleRef.createNestApplication();
     prisma = app.get(PrismaService);

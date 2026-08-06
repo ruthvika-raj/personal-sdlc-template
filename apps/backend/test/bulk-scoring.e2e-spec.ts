@@ -6,7 +6,11 @@ import { AppModule } from './../src/app.module';
 import { MailService } from './../src/mail/mail.service';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { PrismaService } from './../src/prisma/prisma.service';
-import { AI_PROVIDER, type AiProvider } from './../src/ai/ai.types';
+import {
+  AI_PROVIDER,
+  EMBEDDING_DIMS,
+  type AiProvider,
+} from './../src/ai/ai.types';
 
 interface Batch {
   id: string;
@@ -35,11 +39,18 @@ const MISSING_ID = '00000000-0000-0000-0000-000000000000';
 // a single bad item does not take the whole batch down.
 class BulkAiProvider implements AiProvider {
   readonly modelId = 'fake-model-v1';
+  readonly embeddingModelId = 'fake-embedding-v1';
   score = 70;
   failForNames = new Set<string>();
 
   generateJobDescription() {
     return Promise.resolve({ enhancedDescription: 'unused', keywords: [] });
+  }
+
+  // Never fails, regardless of `failForNames`: this suite proves a bad SCORE
+  // doesn't sink a batch, and an embedding error must not be mistaken for that.
+  embed() {
+    return Promise.resolve(new Array<number>(EMBEDDING_DIMS).fill(0.01));
   }
 
   scoreCandidate(input: { candidateName: string }) {

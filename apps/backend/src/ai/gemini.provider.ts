@@ -10,15 +10,21 @@ import {
   MalformedAiResponseError,
   MAX_SCORE,
   MIN_SCORE,
+  EMBEDDING_DIMS,
 } from './ai.types';
 
 // Stable model id, verified against Google's model list on 2026-07-29. The mock
 // frontend still pins gemini-2.5-flash-latest, which is outdated — don't copy it.
 const MODEL = 'gemini-3.6-flash';
 
+// Verified against Google's embeddings docs on 2026-07-31 (not recalled — a
+// model id on this project has already gone stale once).
+const EMBEDDING_MODEL = 'gemini-embedding-2';
+
 @Injectable()
 export class GeminiProvider implements AiProvider {
   readonly modelId = MODEL;
+  readonly embeddingModelId = EMBEDDING_MODEL;
   private client?: GoogleGenAI;
 
   // Built on first use, not at boot: the app must start without a key so that
@@ -75,6 +81,24 @@ export class GeminiProvider implements AiProvider {
     });
 
     return parseJson<CandidateScore>(response.text);
+  }
+
+  async embed(text: string): Promise<number[]> {
+    const response = await this.getClient().models.embedContent({
+      model: EMBEDDING_MODEL,
+      contents: text,
+      // Pinned: the column is vector(768) and rejects any other length, so a
+      // silent change to the model's default would break every write.
+      config: { outputDimensionality: EMBEDDING_DIMS },
+    });
+
+    const values = response.embeddings?.[0]?.values;
+    if (!values || values.length !== EMBEDDING_DIMS) {
+      throw new MalformedAiResponseError(
+        `Expected a ${EMBEDDING_DIMS}-dimension embedding, got ${values?.length ?? 'none'}`,
+      );
+    }
+    return values;
   }
 }
 

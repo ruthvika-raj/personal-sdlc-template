@@ -100,6 +100,15 @@ model Candidate {
   account     Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
   createdById String?
   createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  // Semantic embedding of the candidate's text, for similarity search (Phase 18).
+  // Prisma has no vector type, so this is Unsupported: it is declared here so
+  // migrations know about it, but every read and write goes through raw SQL.
+  // 768 dims = gemini-embedding-2 truncated via Matryoshka (default is 3072).
+  embedding      Unsupported("vector(768)")?
+  embeddingModel String?
+  embeddedAt     DateTime?
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   applications Application[]

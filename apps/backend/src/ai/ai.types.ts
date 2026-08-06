@@ -33,10 +33,23 @@ export interface CandidateScore {
   reasoning: string;
 }
 
+// Dimensionality we store. gemini-embedding-2 emits 3072 by default and
+// supports Matryoshka truncation; 768 keeps the column and HNSW index small,
+// which matters far more at this scale than the last points of recall.
+export const EMBEDDING_DIMS = 768;
+
 export interface AiProvider {
   // Which model this provider speaks to. Persisted alongside AI output so a
   // stored result stays interpretable after the model id changes.
   readonly modelId: string;
+
+  // Separate id: the embedding model versions independently of the chat model,
+  // and a stored vector is only comparable to others from the same model.
+  readonly embeddingModelId: string;
+
+  // Returns exactly EMBEDDING_DIMS numbers. The column is vector(768) and will
+  // reject anything else at insert time.
+  embed(text: string): Promise<number[]>;
 
   generateJobDescription(
     input: JobDescriptionInput,

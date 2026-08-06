@@ -6,7 +6,11 @@ import { AppModule } from './../src/app.module';
 import { MailService } from './../src/mail/mail.service';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { PrismaService } from './../src/prisma/prisma.service';
-import { AI_PROVIDER, type AiProvider } from './../src/ai/ai.types';
+import {
+  AI_PROVIDER,
+  EMBEDDING_DIMS,
+  type AiProvider,
+} from './../src/ai/ai.types';
 
 interface Balance {
   used: number;
@@ -22,8 +26,16 @@ const PASSWORD = 'sup3rsecret!';
 // returns a shape the service must reject.
 class ControllableAiProvider implements AiProvider {
   readonly modelId = 'fake-model-v1';
+  readonly embeddingModelId = 'fake-embedding-v1';
   mode: 'ok' | 'throw' | 'malformed' = 'ok';
   calls = 0;
+
+  // Phase 18 widened the port. Embeddings deliberately do NOT spend credits,
+  // so this must stay outside the `calls` counter and ignore `mode` — an
+  // embedding failing is not one of the states this suite is asserting on.
+  embed() {
+    return Promise.resolve(new Array<number>(EMBEDDING_DIMS).fill(0.01));
+  }
 
   generateJobDescription() {
     this.calls++;

@@ -8,6 +8,7 @@ import { ThrottlerStorage } from '@nestjs/throttler';
 import { PrismaService } from './../src/prisma/prisma.service';
 import {
   AI_PROVIDER,
+  EMBEDDING_DIMS,
   type AiProvider,
   type CandidateScoreInput,
 } from './../src/ai/ai.types';
@@ -36,6 +37,7 @@ const MISSING_ID = '00000000-0000-0000-0000-000000000000';
 // second method. If the port was designed right this needed no new wiring.
 class FakeAiProvider implements AiProvider {
   readonly modelId = 'fake-model-v1';
+  readonly embeddingModelId = 'fake-embedding-v1';
   scoreCalls: CandidateScoreInput[] = [];
   scoreImpl: (input: CandidateScoreInput) => Promise<unknown> = () =>
     Promise.resolve({
@@ -48,6 +50,11 @@ class FakeAiProvider implements AiProvider {
       enhancedDescription: 'unused here',
       keywords: [],
     });
+  }
+
+  // Phase 18: candidates created here get an embedding enqueued.
+  embed() {
+    return Promise.resolve(new Array<number>(EMBEDDING_DIMS).fill(0.01));
   }
 
   scoreCandidate(input: CandidateScoreInput) {

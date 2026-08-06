@@ -6,7 +6,11 @@ import { AppModule } from './../src/app.module';
 import { MailService } from './../src/mail/mail.service';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { PrismaService } from './../src/prisma/prisma.service';
-import { AI_PROVIDER, type AiProvider } from './../src/ai/ai.types';
+import {
+  AI_PROVIDER,
+  EMBEDDING_DIMS,
+  type AiProvider,
+} from './../src/ai/ai.types';
 
 interface PipelineRow {
   candidateId: string;
@@ -33,10 +37,15 @@ const MISSING_ID = '00000000-0000-0000-0000-000000000000';
 // score takes.
 class ScriptedAiProvider implements AiProvider {
   readonly modelId = 'fake-model-v1';
+  readonly embeddingModelId = 'fake-embedding-v1';
   nextScore = 50;
 
   generateJobDescription() {
     return Promise.resolve({ enhancedDescription: 'unused', keywords: [] });
+  }
+  // Unused here, but candidate creation enqueues one (Phase 18).
+  embed() {
+    return Promise.resolve(new Array<number>(EMBEDDING_DIMS).fill(0.01));
   }
   scoreCandidate() {
     return Promise.resolve({
