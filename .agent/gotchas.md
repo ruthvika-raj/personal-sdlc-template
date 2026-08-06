@@ -167,3 +167,34 @@ Last updated: 2026-07-25
 ### Redis 6379 is usually already taken (same story as Postgres 5432)
 - **Tell:** `Bind for 0.0.0.0:6379 failed: port is already allocated`; `lsof -nP -iTCP:6379 -sTCP:LISTEN` shows a native `redis-server`.
 - **Fix:** compose defaults to **6399** for the same reason Postgres defaults to **5544**. Override with `REDIS_PORT` if that clashes too, and keep `REDIS_PORT` in `apps/backend/.env` in sync.
+
+### A stale dev server steals jobs from the test suite (Phase 18)
+- **Tell:** queue-backed tests fail with counts that are *short* — `expected completed 3, received 2`
+  — while the same suite passes in isolation on some runs. Debug logging shows only *some* of the
+  enqueued jobs reaching your worker, and errors you never configured ("AI credit limit reached")
+  appearing from nowhere.
+- **Cause:** a backend left running from an earlier session (`node dist/src/main`, days old) is still
+  connected to the **same Redis and the same Postgres**. BullMQ happily runs **two consumers** on one
+  queue, so the stale process wins a share of the jobs, scores them with the *real* provider, and
+  increments the batch counters your test is asserting on.
+- **Find it:** `ps aux | grep dist/src/main`, then confirm with
+  `lsof -p <pid> | grep 6399`. `redis-cli -p 6399 info clients` showing more connections than you
+  started is the other tell.
+- **Fix:** kill it before running the suite. This is the flip side of the Phase 17 lesson — there the
+  contamination was *inside* one process, here it is a whole second process. A queue is shared
+  infrastructure, so "my tests are isolated" stops being true the moment anything else is listening.
+- **Note:** the tests were never wrong. Do not "fix" green code chasing a phantom regression —
+  check what else is connected first.
+
+### Widening the `AiProvider` port breaks every fake — and the *tests still pass*
+- **Tell:** `npm run test:e2e` is fully green, but `tsc --noEmit` reports
+  `Class 'X' incorrectly implements interface 'AiProvider'` in five spec files.
+- **Cause:** adding `embed()` + `embeddingModelId` (Phase 18, as `scoreCandidate` did in Phase 14)
+  invalidates every existing implementor. Jest compiles per-file and the missing method is never
+  *called* by those suites, so runtime never notices.
+- **Fix:** update every fake, and treat **typecheck as a separate gate from the test run** — green
+  tests are not evidence the types are sound. Third time this has bitten; each port widening costs
+  one edit per existing fake, which is the honest price of a shared interface.
+- **Also:** any suite that creates a candidate now triggers an embedding, so *every* suite must bind
+  an AI fake — hence the shared `test/fake-ai.provider.ts`. A suite that forgets would make real,
+  paid API calls during `npm test`.

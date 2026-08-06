@@ -153,14 +153,41 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
       in **4.7s** (≈34s if serial — concurrency doing its job), exactly 4 credits consumed, and the
       ranked pipeline came back **92 / 50 / 20 / 0**
 
+## ✅ Phase 18 — The retriever: embeddings + PgVector similarity search
+*The marquee recommender begins. Split along `RecSys_Architecture.pdf`'s own layering —
+this is the **retriever** only; LLM reranking is Phase 19, business ranking after that.*
+- [x] **pgvector switched on at last** (`CREATE EXTENSION vector`) — the `pgvector/pgvector:pg16`
+      image has been sitting in compose since Phase 0 for exactly this moment
+- [x] `Candidate.embedding vector(768)` + `embeddingModel` + `embeddedAt`, with an **HNSW index**
+      (`vector_cosine_ops`) created now, while the table is small and building it is free
+- [x] `embed()` as a **third method on the same `AiProvider` port** — `gemini-embedding-2`
+      truncated to **768 dims** (Matryoshka), pinned via `outputDimensionality`
+- [x] Embeddings generated automatically on candidate create/update via a **second BullMQ queue**,
+      and they deliberately **cost no AI credits** — credits price user-facing AI, not infrastructure
+- [x] `GET /jobs/:jobId/recommendations?limit=&includeLinked=` — cosine distance (`<=>`), similarity
+      as `1 - distance`; already-linked candidates excluded by default
+- [x] `POST /candidates/embed-all` → **202** backfill for rows created before embeddings existed
+- [x] **Tenancy enforced inside the SQL** (`WHERE c."accountId" = $1`), never after ranking — the
+      single highest-risk line in the phase, with a dedicated test *and* a live check
+- [x] **Live verified against real Gemini:** 5 candidates embedded in ~2s (`gemini-embedding-2`,
+      `vector_dims` = 768), and a Kubernetes job ranked them
+      **Platform 0.789 › SRE 0.745 › DevOps 0.704 › Frontend 0.668 › Designer 0.570** — the
+      infrastructure people surfaced above the designer, by meaning alone, with no keyword matching.
+      A second account running the **identical** job got `[]`
+- [x] Linked-exclusion, `?includeLinked=true`, `embed-all` backfill and the 400/404/401 paths all
+      confirmed live as well
+
 ## ⬜ Next — the AI layer, continued
 - [ ] Per-call usage log for the PDF's "AI recruiting insights" analytics (distinct from the
       enforcement counter built here)
 - [ ] Credit reset windows + plan→limit mapping — deferred deliberately to Subscriptions/billing,
       which owns the definition of a billing period
 - [ ] Same query treatment for `GET /jobs` and `GET /candidates` (the PDF's "Paginated job list")
+- [ ] **Phase 19 — the ranker:** rerank the retriever's shortlist with the Phase 14 LLM scorer, then
+      business ranking rules on top (the remaining two layers of `RecSys_Architecture.pdf`)
 - [ ] More AI flows: candidate summary (pros/cons/risks), AI suggested actions
-- [ ] Later AI: embeddings + PgVector recommender (retriever → ranker → business ranking)
+- [ ] Recommender follow-ups: embed job descriptions for job→job similarity, hybrid keyword+vector
+      search, ANN/recall tuning, re-embedding when the model id changes
 - [ ] Async generation via BullMQ — measured **~3-8.5s per call** on 2026-07-29, with one 112s
       outlier on a cold first call, all held synchronously on a Node handler. Fine for one user
       clicking a button; bulk-scoring a pipeline is the trigger to queue it
